@@ -29,3 +29,17 @@ Graded candidates: none
 
 Gate rule applied: >=32 EEG channels, open immediate access, plus trial timings or 3+ ordered behavioural levels.
 
+## Stage 3 - analysis
+
+Time: 2026-12-17 15:55:21 UTC
+
+## TEST2 phase selection
+
+No trial-level dataset passed Gate 0.
+
+No graded dataset passed/was identified.
+
+
+
+Figures:
+
