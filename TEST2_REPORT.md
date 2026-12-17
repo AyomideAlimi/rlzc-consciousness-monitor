@@ -13,3 +13,9 @@ The other closest candidates fail independently: DOSE-I has only 2 EEG channels 
 ## Later phases
 
 Not run because Gate 0 failed. No behavioral anchors, EEG windows, proxy values, statistical tests, or figures were produced. The hypothesis is **undetermined**; the failed data-availability gate is not evidence for or against the hypothesis.
+## Stage 1 - searches and event inspection
+
+Time: 2026-12-17 15:55:20 UTC
+
+Completed OpenNeuro and PhysioNet searches. OpenNeuro inspected 0 datasets; PhysioNet inspected 0 projects. Details: behavioural_anchors.csv.
+

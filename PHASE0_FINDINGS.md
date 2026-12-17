@@ -1026,3 +1026,13 @@ Search run started 2026-12-17. This is metadata discovery only; a candidate is n
 **No dataset has been verified to satisfy all three requirements. Stop here; do not acquire data or perform Phases 1–7.** The closest explicitly requested candidate, the Cambridge Chennu dataset, has the required multichannel scale and is openly licensed, but its deposited behavioral measure is an average reaction time and correct-response count per condition, not timestamps/events or per-trial response times. Its repository landing-page metadata also omits the sampling rate. DOSE-I has behavioral transition annotations and open Zenodo metadata but only two EEG channels. The Oxford/Zenodo bench dataset is restricted and has no downloadable files. The OpenNeuro and PhysioNet catalog searches were incomplete as recorded above; this report therefore makes no claim that every possible repository dataset was exhaustively ruled out.
 
 **Gate 0: FAIL (no qualifying dataset identified).** No weaker test or workaround is proposed.
+
+
+## TEST2 Missing-Search and Gate 0 Addendum
+- OpenNeuro keywords searched: propofol, sedation, anaesthesia, ketamine, xenon, sevoflurane, loss of consciousness, loss of responsiveness
+- PhysioNet terms searched: anaesthesia, anesthesia, EEG, sedation
+- OpenNeuro datasets inspected: 0
+- PhysioNet projects inspected: 0
+- Trial-level Gate 0 candidates: []
+- Graded Gate 0 candidates: []
+- All returned *_events.tsv files were inspected recursively for trial_type and timing evidence.
