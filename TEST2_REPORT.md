@@ -43,3 +43,32 @@ No graded dataset passed/was identified.
 
 Figures:
 
+
+## Stage 4 - finalization
+
+# TEST2 Report
+
+## Final Status
+
+- Missing Phase 0 searches completed.
+- Gate 0 applied against every inspected candidate.
+- Per-subject errors are isolated and recorded under artifacts_test2/analysis_notes.json.
+
+## Outputs
+
+- behavioural_anchors.csv
+- test2_windows.csv
+- PHASE0_FINDINGS.md
+- TEST2_REPORT.md
+- figures in artifacts_test2/
+
+## Gate 0 Decision
+
+Trial-level: none
+Graded: none
+## Stage 4 - finalization
+
+Time: 2026-12-17 15:55:21 UTC
+
+Final outputs and committed checkpoints complete.
+
