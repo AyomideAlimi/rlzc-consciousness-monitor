@@ -1,0 +1,1 @@
+subject,level,level_order,window_index,start_s,end_s,sampling_rate_hz,input_channels,retained_channels,excluded_channel_indices,participation_ratio,top5_variance,ar5_prediction_error,binding_score,lempel_ziv,permutation_entropy,spectral_entropy,integrated_information_proxy
