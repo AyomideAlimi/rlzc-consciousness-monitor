@@ -19,3 +19,13 @@ Time: 2026-12-17 15:55:20 UTC
 
 Completed OpenNeuro and PhysioNet searches. OpenNeuro inspected 0 datasets; PhysioNet inspected 0 projects. Details: behavioural_anchors.csv.
 
+## Stage 2 - Gate 0
+
+Time: 2026-12-17 15:55:21 UTC
+
+Trial-level candidates: none
+
+Graded candidates: none
+
+Gate rule applied: >=32 EEG channels, open immediate access, plus trial timings or 3+ ordered behavioural levels.
+

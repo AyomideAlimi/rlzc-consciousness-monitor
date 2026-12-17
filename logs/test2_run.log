@@ -1,0 +1,8 @@
+[main 7c414f7] TEST2 checkpoint: Stage 1 - searches and event inspection
+ 9 files changed, 691 insertions(+)
+ create mode 100644 behavioural_anchors.csv
+ create mode 100644 logs/test2_run.log
+ create mode 100644 requirements.txt
+ create mode 100755 scripts/run_all.py
+ create mode 100644 scripts/validate_ds005620.py
+ create mode 100644 test2_windows.csv
