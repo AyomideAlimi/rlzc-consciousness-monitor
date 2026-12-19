@@ -30,22 +30,22 @@ The dose response is fitted by choosing the increasing or decreasing isotonic fi
 
 | Proxy | Direction | Slope | Half-change level | Standardized effect |
 |---|---|---:|---:|---:|
-| participation_ratio | increasing | 0.0455087 | 2 | 0.2724 |
-| top5_variance | decreasing | -0.00295311 | 2 | 0.07123 |
-| ar5_prediction_error | increasing | 1.07221e-05 | 2 | -0.1492 |
-| binding_score | increasing | 1.2998e-06 | 3 | 0.1183 |
-| lempel_ziv | increasing | 0.00676215 | 2 | 0.6231 |
-| permutation_entropy | increasing | 0.00131521 | 2 | 0.4234 |
-| spectral_entropy | increasing | 0.00910303 | 2 | 0.703 |
-| integrated_information_proxy | decreasing | -0.716754 | 1 | 0.6094 |
+| participation_ratio | increasing | 0.0586539 | 2 | 0.3766 |
+| top5_variance | decreasing | -0.00347755 | 2 | -0.0191 |
+| ar5_prediction_error | increasing | 1.18298e-05 | 2 | -0.06065 |
+| binding_score | increasing | 3.7086e-06 | 3 | 0.1307 |
+| lempel_ziv | increasing | 0.00692374 | 2 | 0.6549 |
+| permutation_entropy | increasing | 0.00202356 | 2 | 0.5446 |
+| spectral_entropy | increasing | 0.0102145 | 2 | 0.7671 |
+| integrated_information_proxy | decreasing | -0.652947 | 1 | 0.5965 |
 
-Binding vs mean z-scored complexity correlation across subject-level conditions: r=-0.06119.
+Binding vs mean z-scored complexity correlation across subject-level conditions: r=-0.20142.
 The prespecified r > 0.8 criterion was not met.
 
 ## Dissociation
 
 At mild, behaviour first crosses its impairment threshold while binding_score remains within 20% of its observed span (heuristic preserved-binding dissociation).
-Binding-preserved behavioural dissociations: 1 / 11 evaluable subjects. The subject-level screening rule is a first behavioural threshold (accuracy decreases or RT increases vs baseline) with binding within 20% of that subject's full observed binding span; this is a heuristic, not confirmatory inference.
+Binding-preserved behavioural dissociations: 2 / 12 evaluable subjects. The subject-level screening rule is a first behavioural threshold (accuracy decreases or RT increases vs baseline) with binding within 20% of that subject's full observed binding span; this is a heuristic, not confirmatory inference.
 
 ## Excluded channels
 
