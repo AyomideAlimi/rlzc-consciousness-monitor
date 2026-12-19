@@ -1,2 +1,67 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="500"><rect width="100%" height="100%" fill="white"/><text x="450" y="25" text-anchor="middle">Graded dose-response, subject-level means</text>
+<text x="240.0" y="57" text-anchor="middle">binding_score</text>
+<path d="M80 65 V150 H400" stroke="#444" fill="none"/>
+<path d="M80.0 144.8 L186.7 143.8" stroke="#2455a4" stroke-width="2" fill="none"/>
+<path d="M186.7 143.8 L293.3 143.4" stroke="#2455a4" stroke-width="2" fill="none"/>
+<path d="M293.3 143.4 L400.0 138.6" stroke="#2455a4" stroke-width="2" fill="none"/>
+<circle cx="80.0" cy="144.8" r="3" fill="#2455a4"/>
+<circle cx="186.7" cy="143.8" r="3" fill="#2455a4"/>
+<circle cx="293.3" cy="143.4" r="3" fill="#2455a4"/>
+<circle cx="400.0" cy="138.6" r="3" fill="#2455a4"/>
+<text x="80.0" y="165" text-anchor="middle" font-size="10">baseline</text>
+<text x="186.66666666666669" y="165" text-anchor="middle" font-size="10">mild</text>
+<text x="293.33333333333337" y="165" text-anchor="middle" font-size="10">moderate</text>
+<text x="400.0" y="165" text-anchor="middle" font-size="10">recovery</text>
+<text x="650.0" y="57" text-anchor="middle">participation_ratio</text>
+<path d="M490 65 V150 H810" stroke="#444" fill="none"/>
+<path d="M490.0 133.7 L596.7 128.6" stroke="#e17c05" stroke-width="2" fill="none"/>
+<path d="M596.7 128.6 L703.3 130.8" stroke="#e17c05" stroke-width="2" fill="none"/>
+<path d="M703.3 130.8 L810.0 131.6" stroke="#e17c05" stroke-width="2" fill="none"/>
+<circle cx="490.0" cy="133.7" r="3" fill="#e17c05"/>
+<circle cx="596.7" cy="128.6" r="3" fill="#e17c05"/>
+<circle cx="703.3" cy="130.8" r="3" fill="#e17c05"/>
+<circle cx="810.0" cy="131.6" r="3" fill="#e17c05"/>
+<text x="490.0" y="165" text-anchor="middle" font-size="10">baseline</text>
+<text x="596.6666666666666" y="165" text-anchor="middle" font-size="10">mild</text>
+<text x="703.3333333333334" y="165" text-anchor="middle" font-size="10">moderate</text>
+<text x="810.0" y="165" text-anchor="middle" font-size="10">recovery</text>
+<text x="240.0" y="192" text-anchor="middle">lempel_ziv</text>
+<path d="M80 200 V285 H400" stroke="#444" fill="none"/>
+<path d="M80.0 242.4 L186.7 236.3" stroke="#3a923a" stroke-width="2" fill="none"/>
+<path d="M186.7 236.3 L293.3 231.8" stroke="#3a923a" stroke-width="2" fill="none"/>
+<path d="M293.3 231.8 L400.0 238.5" stroke="#3a923a" stroke-width="2" fill="none"/>
+<circle cx="80.0" cy="242.4" r="3" fill="#3a923a"/>
+<circle cx="186.7" cy="236.3" r="3" fill="#3a923a"/>
+<circle cx="293.3" cy="231.8" r="3" fill="#3a923a"/>
+<circle cx="400.0" cy="238.5" r="3" fill="#3a923a"/>
+<text x="80.0" y="300" text-anchor="middle" font-size="10">baseline</text>
+<text x="186.66666666666669" y="300" text-anchor="middle" font-size="10">mild</text>
+<text x="293.33333333333337" y="300" text-anchor="middle" font-size="10">moderate</text>
+<text x="400.0" y="300" text-anchor="middle" font-size="10">recovery</text>
+<text x="650.0" y="192" text-anchor="middle">permutation_entropy</text>
+<path d="M490 200 V285 H810" stroke="#444" fill="none"/>
+<path d="M490.0 246.7 L596.7 244.4" stroke="#aa3377" stroke-width="2" fill="none"/>
+<path d="M596.7 244.4 L703.3 239.7" stroke="#aa3377" stroke-width="2" fill="none"/>
+<path d="M703.3 239.7 L810.0 248.7" stroke="#aa3377" stroke-width="2" fill="none"/>
+<circle cx="490.0" cy="246.7" r="3" fill="#aa3377"/>
+<circle cx="596.7" cy="244.4" r="3" fill="#aa3377"/>
+<circle cx="703.3" cy="239.7" r="3" fill="#aa3377"/>
+<circle cx="810.0" cy="248.7" r="3" fill="#aa3377"/>
+<text x="490.0" y="300" text-anchor="middle" font-size="10">baseline</text>
+<text x="596.6666666666666" y="300" text-anchor="middle" font-size="10">mild</text>
+<text x="703.3333333333334" y="300" text-anchor="middle" font-size="10">moderate</text>
+<text x="810.0" y="300" text-anchor="middle" font-size="10">recovery</text>
+<text x="240.0" y="327" text-anchor="middle">spectral_entropy</text>
+<path d="M80 335 V420 H400" stroke="#444" fill="none"/>
+<path d="M80.0 374.2 L186.7 371.6" stroke="#36a2ae" stroke-width="2" fill="none"/>
+<path d="M186.7 371.6 L293.3 361.9" stroke="#36a2ae" stroke-width="2" fill="none"/>
+<path d="M293.3 361.9 L400.0 375.5" stroke="#36a2ae" stroke-width="2" fill="none"/>
+<circle cx="80.0" cy="374.2" r="3" fill="#36a2ae"/>
+<circle cx="186.7" cy="371.6" r="3" fill="#36a2ae"/>
+<circle cx="293.3" cy="361.9" r="3" fill="#36a2ae"/>
+<circle cx="400.0" cy="375.5" r="3" fill="#36a2ae"/>
+<text x="80.0" y="435" text-anchor="middle" font-size="10">baseline</text>
+<text x="186.66666666666669" y="435" text-anchor="middle" font-size="10">mild</text>
+<text x="293.33333333333337" y="435" text-anchor="middle" font-size="10">moderate</text>
+<text x="400.0" y="435" text-anchor="middle" font-size="10">recovery</text>
 </svg>

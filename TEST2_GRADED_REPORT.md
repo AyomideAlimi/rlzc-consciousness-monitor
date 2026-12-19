@@ -64,3 +64,9 @@ A behavioural impairment threshold with binding_score preserved while complexity
 - graded_subject_level.csv
 - graded_windows.csv
 - figures/graded_dose_response.svg
+
+## Acquisition attempts
+
+| Attempt | URL | HTTP status | Response / error |
+|---|---|---:|---|
+| cached archive | file:///home/codespace/.cache/rlzc-consciousness-monitor/cam68959/sedation-restingstate.zip | 200 | verified ZIP already present |
