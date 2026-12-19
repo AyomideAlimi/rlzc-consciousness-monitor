@@ -26,22 +26,22 @@ Slopes are in each proxy’s native units per ordered condition step, using the 
 
 | Proxy | V1 reported slope / half level | V2 4 s slope / interpolated half | V2 10 s slope / interpolated half |
 |---|---:|---|---|
-| participation_ratio | 0.0562803 / baseline | 0.0361264 / moderate–recovery (3.50) | 0.0549712 / moderate–recovery (3.50) |
-| top5_variance | -0.00271134 / mild | -0.00344096 / moderate–recovery (3.30) | -0.00386169 / moderate–recovery (3.28) |
-| ar5_prediction_error | 5.15778e-06 / mild | -4.32124e-06 / mild–moderate (2.50) | 5.00891e-06 / moderate–recovery (3.50) |
-| binding_score | 2.7326e-06 / moderate | 4.90303e-06 / moderate–recovery (3.50) | 4.54672e-06 / moderate–recovery (3.50) |
-| lempel_ziv | 0.00501326 / mild | 0.00444899 / baseline–mild (1.51) | 0.00495602 / baseline–mild (1.51) |
-| permutation_entropy | -0.00186048 / baseline | 0.00105133 / baseline–mild (1.50) | 0.00121852 / baseline–mild (1.50) |
-| spectral_entropy | -0.00691891 / baseline | -0.0126698 / moderate–recovery (3.50) | -0.0173088 / moderate–recovery (3.50) |
-| integrated_information_proxy | -0.694944 / mild | 1.55939 / mild–moderate (2.50) | 1.74451 / mild–moderate (2.50) |
+| participation_ratio | 0.0562803 / baseline | 0.035957 / moderate–recovery (3.50) | 0.0513269 / moderate–recovery (3.50) |
+| top5_variance | -0.00271134 / mild | -0.00295644 / moderate–recovery (3.50) | -0.00308819 / moderate–recovery (3.50) |
+| ar5_prediction_error | 5.15778e-06 / mild | -8.03074e-06 / mild–moderate (2.50) | -8.66938e-06 / mild–moderate (2.50) |
+| binding_score | 2.7326e-06 / moderate | 5.16603e-06 / moderate–recovery (3.50) | 4.88047e-06 / moderate–recovery (3.50) |
+| lempel_ziv | 0.00501326 / mild | 0.00349151 / baseline–mild (1.50) | 0.0036442 / baseline–mild (1.50) |
+| permutation_entropy | -0.00186048 / baseline | -0.00112949 / moderate–recovery (3.24) | -0.00133004 / moderate–recovery (3.18) |
+| spectral_entropy | -0.00691891 / baseline | -0.0117887 / moderate–recovery (3.50) | -0.0159621 / moderate–recovery (3.50) |
+| integrated_information_proxy | -0.694944 / mild | 1.38658 / mild–moderate (2.50) | 1.54103 / mild–moderate (2.50) |
 
 | Binding-complexity correlation | V1 4 s | V2 4 s | V2 10 s |
 |---|---:|---:|---:|
-| Binding_score vs mean z-scored complexity | -0.171477 | -0.0942575 | -0.0809887 |
+| Binding_score vs mean z-scored complexity | -0.171477 | -0.0935777 | -0.0873172 |
 
 ## Window and output verification
 
-Processed 20 subjects, 40 subject-condition-window-size summaries, 1860 4 s windows and 746 10 s windows. Analysis errors: none.
+Processed 20 subjects, 48 subject-condition-window-size summaries, 2239 4 s windows and 898 10 s windows. Analysis errors: none.
 
 ## What would have counted against the hypothesis
 
