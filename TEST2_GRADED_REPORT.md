@@ -30,16 +30,16 @@ The dose response is fitted by choosing the increasing or decreasing isotonic fi
 
 | Proxy | Direction | Slope | Half-change level | Standardized effect |
 |---|---|---:|---:|---:|
-| participation_ratio | decreasing | -0.0418483 | 4 | 0.3626 |
-| top5_variance | decreasing | -0.00284152 | 2 | 0.08821 |
-| ar5_prediction_error | increasing | 1.12561e-05 | 4 | -0.284 |
-| binding_score | increasing | 1.19264e-06 | 2 | 0.07257 |
-| lempel_ziv | increasing | 0.00498262 | 2 | 0.4109 |
-| permutation_entropy | increasing | 0.00152681 | 2 | 0.5108 |
-| spectral_entropy | decreasing | -0.00696606 | 1 | 0.6299 |
-| integrated_information_proxy | decreasing | -0.80569 | 1 | 0.6285 |
+| participation_ratio | increasing | 0.0427462 | 2 | 0.2725 |
+| top5_variance | decreasing | -0.00289172 | 1 | 0.0833 |
+| ar5_prediction_error | increasing | 8.90449e-06 | 4 | -0.2107 |
+| binding_score | increasing | 1.17239e-06 | 3 | 0.1948 |
+| lempel_ziv | increasing | 0.00630439 | 2 | 0.581 |
+| permutation_entropy | increasing | 0.00127779 | 2 | 0.4238 |
+| spectral_entropy | increasing | 0.00886282 | 2 | 0.7092 |
+| integrated_information_proxy | decreasing | -0.736729 | 1 | 0.6114 |
 
-Binding vs mean z-scored complexity correlation across subject-level conditions: r=-0.11489.
+Binding vs mean z-scored complexity correlation across subject-level conditions: r=-0.087469.
 The prespecified r > 0.8 criterion was not met.
 
 ## Dissociation
