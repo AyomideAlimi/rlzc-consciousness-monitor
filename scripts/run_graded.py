@@ -156,31 +156,87 @@ def walk(obj, prefix=''):
     else: yield prefix, obj
 
 
-def behavior_summary(vals, np):
-    rt, correct = [], []
-    for name, val in vals:
-        try:
-            a = np.asarray(val, dtype=float).squeeze()
-            if not a.size or a.ndim > 2: continue
-            if re.search(r'rt|reaction.?time|response.?time', name, re.I): rt.append(a)
-            if re.search(r'correct|accuracy|num.?correct|ncorrect', name, re.I): correct.append(a)
-        except Exception: pass
-    def levels(cands):
-        if not cands: return None
-        a = max(cands, key=lambda x: x.size)
-        if a.size == 80: a = a.reshape(20, 4)
-        elif a.shape == (4, 20): a = a.T
-        elif a.ndim == 1 and a.size == 4: a = np.tile(a, (20, 1))
-        elif a.ndim == 2 and a.shape[0] == 4: a = a.T
-        elif not (a.ndim == 2 and a.shape[1] == 4): return None
-        return a
-    r, c = levels(rt), levels(correct); out = []
-    for i, level in enumerate(LEVELS):
-        rv = float(np.nanmean(r[:, i])) if r is not None else math.nan
-        cv = float(np.nanmean(c[:, i])) if c is not None else math.nan
-        acc = cv * 100 if math.isfinite(cv) and cv <= 1 else cv / 40 * 100 if math.isfinite(cv) else math.nan
-        out.append({'level': level, 'accuracy_percent': acc, 'mean_rt': rv})
-    return out
+def decode_matlab_string(value, np):
+    a = np.asarray(value)
+    if a.dtype.kind not in 'ui' or a.dtype.itemsize != 2:
+        return None
+    if a.ndim > 1:
+        a = a.transpose(tuple(reversed(range(a.ndim))))
+    if a.ndim == 1:
+        rows = [a]
+    else:
+        rows = a.reshape((-1, a.shape[-1]))
+    decoded = [''.join(chr(int(c)) for c in row if int(c)).strip() for row in rows]
+    return decoded[0] if len(decoded) == 1 else decoded
+
+
+def hdf5_datasets(path, raw, np):
+    import h5py
+    with tempfile.TemporaryDirectory(prefix='cam68959-mat-') as tmp:
+        mat_path = Path(tmp) / Path(path).name
+        mat_path.write_bytes(raw)
+        values = {}
+        with h5py.File(mat_path, 'r') as h5:
+            def visit(name, obj):
+                if isinstance(obj, h5py.Dataset):
+                    a = np.asarray(obj[()])
+                    matlab_class = obj.attrs.get('MATLAB_class', b'')
+                    if isinstance(matlab_class, bytes):
+                        matlab_class = matlab_class.decode('ascii', 'replace')
+                    decoded = decode_matlab_string(a, np) if matlab_class == 'char' or a.dtype == np.uint16 else None
+                    values[name] = decoded if decoded is not None else a
+            h5.visititems(visit)
+        return values
+
+
+def scalar_dataset(datasets, name, np):
+    value = np.asarray(datasets[name], dtype=float).squeeze()
+    if value.size != 1:
+        raise ValueError(f'{name} must be scalar, got shape {value.shape}')
+    return float(value)
+
+
+def behaviour_metadata(raw, np, loadmat):
+    mat = loadmat(__import__('io').BytesIO(raw), squeeze_me=True, struct_as_record=False)
+    if 'datainfo' not in mat:
+        raise ValueError('datainfo.mat has no datainfo variable')
+    table = np.asarray(mat['datainfo'], dtype=object)
+    if table.ndim != 2 or table.shape[1] != 5:
+        raise ValueError(f'datainfo has unexpected shape {table.shape}; expected 80 x 5 cell array')
+    by_recording = {}
+    by_subject = {}
+    per_level = {level: {'accuracy': [], 'rt': []} for level in LEVELS}
+    for row in table:
+        filename = str(np.asarray(row[0]).squeeze())
+        condition = int(float(np.asarray(row[1]).squeeze()))
+        if condition < 1 or condition > len(LEVELS):
+            raise ValueError(f'{filename}: condition index out of range: {condition}')
+        level = LEVELS[condition - 1]
+        mean_rt = float(np.asarray(row[3]).squeeze())
+        correct = float(np.asarray(row[4]).squeeze())
+        accuracy = correct / 40 * 100 if math.isfinite(correct) else math.nan
+        stem = Path(filename).name
+        if stem.lower().endswith('.set'):
+            stem = stem[:-4]
+        stem = stem.casefold()
+        subject = subject_of(filename)
+        item = {'level': level, 'accuracy_percent': accuracy, 'mean_rt': mean_rt}
+        by_recording[stem] = item
+        if subject:
+            by_subject.setdefault(subject, {})[level] = item
+        per_level[level]['accuracy'].append(accuracy)
+        per_level[level]['rt'].append(mean_rt)
+    summary = []
+    for level in LEVELS:
+        vals = per_level[level]
+        accuracy = [x for x in vals['accuracy'] if math.isfinite(x)]
+        rt = [x for x in vals['rt'] if math.isfinite(x)]
+        summary.append({
+            'level': level,
+            'accuracy_percent': float(np.mean(accuracy)) if accuracy else math.nan,
+            'mean_rt': float(np.mean(rt)) if rt else math.nan,
+        })
+    return by_recording, by_subject, summary
 
 
 def level_of(path):
@@ -196,27 +252,41 @@ def subject_of(path):
     return f'sub-{int(m.group(1)):02d}' if m else None
 
 
-def eeg_from_entry(path, raw, np, loadmat):
-    if Path(path).suffix.lower() == '.mat':
-        from io import BytesIO
-        vals = list(walk(loadmat(BytesIO(raw), squeeze_me=True, struct_as_record=False)))
-        fs = None
-        for name, val in vals:
-            if re.search(r'(^|[._])(fs|srate|sampling.?rate|sampling.?frequency)([._]|$)', name, re.I):
-                try:
-                    v = float(np.asarray(val).flat[0]);
-                    if 1 <= v <= 10000: fs = v; break
-                except Exception: pass
-        arrays = []
-        for name, val in vals:
-            try:
-                a = np.asarray(val, dtype=float)
-                if a.ndim == 2 and 16 <= min(a.shape) <= 256 and max(a.shape) >= 500:
-                    arrays.append((0 if 91 in a.shape else 1, a))
-            except Exception: pass
-        if not arrays: return None, fs, 'no plausible EEG matrix in MAT file'
-        a = min(arrays, key=lambda x: x[0])[1]
-        return (a.T if a.shape[0] < a.shape[1] else a), fs, None
+def eeg_from_entry(path, raw, np, loadmat, companion=None):
+    if Path(path).suffix.lower() in ('.mat', '.set'):
+        datasets = hdf5_datasets(path, raw, np)
+        eeg_prefix = 'EEG/'
+        if eeg_prefix + 'srate' not in datasets:
+            return None, None, 'HDF5 file has no EEG/srate dataset'
+        fs = scalar_dataset(datasets, eeg_prefix + 'srate', np)
+        channels = int(scalar_dataset(datasets, eeg_prefix + 'nbchan', np))
+        points = int(scalar_dataset(datasets, eeg_prefix + 'pnts', np))
+        trials = int(scalar_dataset(datasets, eeg_prefix + 'trials', np))
+        data = datasets.get(eeg_prefix + 'data')
+        if isinstance(data, np.ndarray) and data.ndim in (2, 3) and data.dtype.kind in 'fiu':
+            matlab_data = data.transpose(tuple(reversed(range(data.ndim))))
+            if matlab_data.ndim == 2:
+                channel_axis = next((i for i, size in enumerate(matlab_data.shape) if size == channels), None)
+                if channel_axis is None:
+                    return None, fs, f'EEG/data has shape {matlab_data.shape}; expected {channels} channels'
+                x = matlab_data.T if channel_axis == 0 else matlab_data
+            else:
+                channel_axis = next((i for i, size in enumerate(matlab_data.shape) if size == channels), None)
+                if channel_axis is None:
+                    return None, fs, f'EEG/data has shape {matlab_data.shape}; expected {channels} channels'
+                channel_first = np.moveaxis(matlab_data, channel_axis, 0)
+                x = channel_first.reshape((channels, -1), order='F').T
+            return x, fs, None
+        if companion is None:
+            reference = data if isinstance(data, str) else 'not present'
+            return None, fs, f'EEG/data references external data ({reference}) but no companion payload was supplied'
+        samples = np.frombuffer(companion, dtype='<f4')
+        expected = channels * points * trials
+        if samples.size != expected:
+            return None, fs, f'external EEG payload has {samples.size} float32 values; metadata requires {channels} x {points} x {trials} = {expected}'
+        matlab_data = samples.reshape((channels, points, trials), order='F')
+        x = matlab_data.transpose(2, 1, 0).reshape((trials * points, channels))
+        return x, fs, None
     try:
         import mne
         with tempfile.TemporaryDirectory() as d:
@@ -257,6 +327,17 @@ def ar5(x, np):
     return float(np.sqrt(np.mean((y[cut:] - d[cut:] @ coef) ** 2))) if cut < len(y) else math.nan
 
 
+def principal_component_signal(x, np):
+    centered = np.asarray(x, dtype=float) - np.mean(x, axis=0, keepdims=True)
+    if centered.ndim != 2 or centered.shape[1] < 1:
+        raise ValueError(f'cannot extract a component from shape {centered.shape}')
+    covariance = np.atleast_2d(np.cov(centered, rowvar=False))
+    values, vectors = np.linalg.eigh(covariance)
+    component = centered @ vectors[:, -1]
+    scale = float(np.std(component))
+    return component / scale if scale > 0 else np.zeros(len(component), dtype=float)
+
+
 def lz(x):
     s = ''.join('1' if v >= 0 else '0' for v in x); n = len(s); i = 0; k = 1; c = 1
     while i + k <= n:
@@ -273,8 +354,10 @@ def metric_window(x, np, signal):
     eig = np.maximum(np.linalg.eigvalsh(np.cov(emb, rowvar=False)), 0); total = eig.sum()
     pr = total**2 / np.sum(eig**2) if total and np.sum(eig**2) else math.nan
     top5 = np.sort(eig)[-5:].sum()/total if total else math.nan
-    mean = x.mean(axis=1); whole = ar5(mean, np)
-    halves = [ar5(x[:, ::2].mean(axis=1), np), ar5(x[:, 1::2].mean(axis=1), np)]
+    mean = principal_component_signal(x, np)
+    whole = ar5(mean, np)
+    halves = [ar5(principal_component_signal(x[:, ::2], np), np),
+              ar5(principal_component_signal(x[:, 1::2], np), np)]
     binding = float(np.nanmean(halves) - whole) if math.isfinite(whole) else math.nan
     order = 5; counts = {}
     for i in range(len(mean)-order+1):
@@ -298,14 +381,14 @@ def save_csv(path, rows, fields):
 
 
 def report(verification, behavior, subject_rows, errors, fits=None, final=False):
-    lines=['# TEST2 graded fallback report','','## Dataset and verification','',f'DOI: https://doi.org/10.17863/CAM.68959',f"Subjects found: {verification.get('subjects','unknown')} (expected 20)",f"EEG channels: {verification.get('channels','unknown')} (expected 91)",f"Ordered levels: {', '.join(verification.get('levels',[])) or 'not verified'} (expected {', '.join(LEVELS)})",'', '## Per-level behavioural summary','','| Level | Accuracy (%) | Mean RT |','|---|---:|---:|']
+    lines=['# TEST2 graded analysis report','','## Dataset and verification','',f'DOI: https://doi.org/10.17863/CAM.68959',f"Subjects found: {verification.get('subjects','unknown')} (expected 20)",f"EEG channels: {verification.get('channels','unknown')} (expected 91)",f"Ordered levels: {', '.join(verification.get('levels',[])) or 'not verified'} (expected {', '.join(LEVELS)})",'', 'The HDF5 EEGLAB `.set` files store `EEG/srate`, `EEG/nbchan`, `EEG/pnts`, and `EEG/trials`; `EEG/data` references the companion raw `.fdt` file. In the inspected recording, the raw payload represents 91 channels × 2,500 samples × 39 trials at 250 Hz; the trials are concatenated for windowing. `EEG/spectra` is derived spectral data and was not used as the EEG signal. `datainfo.mat` is an 80 × 5 classic MATLAB cell array: recording name, condition index, an unlabelled field, mean RT, and correct-response count (out of 40). Condition indices 1–4 follow the requested baseline, mild, moderate, recovery ordering.','', '## Per-level behavioural summary','','Accuracy is the mean correct-response count divided by 40; RT is the mean recorded per-condition reaction time (ms).','','| Level | Accuracy (%) | Mean RT (ms) |','|---|---:|---:|']
     lines += [f"| {r['level']} | {r['accuracy_percent']:.6g} | {r['mean_rt']:.6g} |" for r in behavior] or ['| unavailable | unavailable | unavailable |']
-    lines += ['', '## Preprocessing and windows','', 'Resampled to 500 Hz, bandpass 0.5–45 Hz, common-average referenced, segmented into non-overlapping 4 s windows. Flat channels (SD ≤ 1e-12) and robust-amplitude outliers (>10× median channel SD) are excluded; their zero-based indices are included per window in graded_windows.csv. Metrics use delay embedding m=10, tau=10 samples.','','## Monotone dose-response','','The dose response is fitted by choosing the increasing or decreasing isotonic fit with lower squared error; slope is the linear slope of that fit. Half-change is the level nearest half the fitted baseline-to-recovery change. Standardized effect is baseline-to-moderate change divided by pooled subject-level SD.']
+    lines += ['', '## Preprocessing and windows','', 'Resampled to 500 Hz, bandpass 0.5–45 Hz, common-average referenced, segmented into non-overlapping 4 s windows. Flat channels (SD ≤ 1e-12) and robust-amplitude outliers (>10× median channel SD) are excluded; their zero-based indices are included per window in graded_windows.csv. Binding proxies are participation ratio, top-5 variance, AR(5) prediction error, and the odd/even partition AR prediction-error difference. Complexity proxies are Lempel–Ziv, permutation entropy (n=5), spectral entropy, and an odd/even covariance log-determinant integrated-information proxy. Delay embedding uses m=10, tau=10 samples.','','## Monotone dose-response','','The dose response is fitted by choosing the increasing or decreasing isotonic fit with lower squared error; slope is the linear slope of that fit. Half-change is the level nearest half the fitted baseline-to-recovery change. Standardized effect is baseline-to-moderate change divided by pooled subject-level SD.']
     if fits:
         lines += ['', '| Proxy | Direction | Slope | Half-change level | Standardized effect |','|---|---|---:|---:|---:|']
         for k,v in fits.items():
             if k in METRICS: lines.append(f"| {k} | {v['direction']} | {v['slope']:.6g} | {v['half']:.3g} | {v['effect']:.4g} |")
-        r=fits.get('correlation', math.nan); lines += ['', f'Binding_score vs mean standardized complexity correlation: r={r:.5g}.', 'This counts against the framework because r > 0.8.' if math.isfinite(r) and r>0.8 else 'The prespecified r > 0.8 criterion was not met.' if math.isfinite(r) else 'Correlation unavailable.','', '## Dissociation','',fits.get('dissociation','Insufficient behavioural data to assess dissociation.')]
+        r=fits.get('correlation', math.nan); lines += ['', f"Binding vs mean z-scored complexity correlation across subject-level conditions: r={r:.5g}.", 'This counts against the framework because r > 0.8.' if math.isfinite(r) and r>0.8 else 'The prespecified r > 0.8 criterion was not met.' if math.isfinite(r) else 'Correlation unavailable.','', '## Dissociation','',fits.get('dissociation','Insufficient behavioural data to assess dissociation.'),f"Binding-preserved behavioural dissociations: {fits.get('dissociation_count', {}).get('count', 0)} / {fits.get('dissociation_count', {}).get('evaluable', 0)} evaluable subjects. The subject-level screening rule is a first behavioural threshold (accuracy decreases or RT increases vs baseline) with binding within 20% of that subject's full observed binding span; this is a heuristic, not confirmatory inference."]
     else: lines += ['', 'No complete subject-level series available.']
     lines += ['', '## Excluded channels','','Channel indices are zero-based and listed per recording in graded_windows.csv.','', '## Analysis errors',''] + ['- '+e for e in errors or ['None recorded.']]
     lines += ['', '## What would have counted against the hypothesis','', 'A behavioural impairment threshold with binding_score preserved while complexity changes, the reverse dissociation, or a binding–complexity correlation r > 0.8 would count against the framework. These are exploratory criteria, not confirmatory inference.','', '## Outputs','', '- graded_subject_level.csv','- graded_windows.csv','- figures/graded_dose_response.svg']
@@ -315,7 +398,7 @@ def report(verification, behavior, subject_rows, errors, fits=None, final=False)
     REPORT.write_text('\n'.join(lines)+'\n', encoding='utf-8')
 
 
-def fits_for(rows, behavior, np):
+def fits_for(rows, behavior, np, subject_behavior=None):
     if not rows: return {}
     means={}
     for metric in METRICS:
@@ -340,9 +423,17 @@ def fits_for(rows, behavior, np):
         up,down=iso(yy,True),iso(yy,False); yfit=up if np.sum((yy-up)**2)<=np.sum((yy-down)**2) else down
         slope=float(np.polyfit(x,yfit,1)[0]); half=float(x[np.argmin(abs(yfit-(yfit[0]+yfit[-1])/2))]); sd=float(np.std([float(r[metric]) for r in rows if math.isfinite(float(r.get(metric,math.nan)))],ddof=1))
         fits[metric]=dict(slope=slope,half=half,effect=(means[metric][2]-means[metric][0])/sd if sd else math.nan,direction='increasing' if yfit[-1]>=yfit[0] else 'decreasing')
-    pairs=[]; bind=[]; comp=[]; complexity=['lempel_ziv','permutation_entropy','spectral_entropy','integrated_information_proxy']
+    bind=[]; comp=[]; complexity=['lempel_ziv','permutation_entropy','spectral_entropy','integrated_information_proxy']
+    distributions = {}
+    for metric in complexity:
+        values = [float(r[metric]) for r in rows if math.isfinite(float(r.get(metric, math.nan)))]
+        distributions[metric] = (float(np.mean(values)), float(np.std(values))) if values else (math.nan, math.nan)
     for r in rows:
-        vals=[float(r[m]) for m in complexity if math.isfinite(float(r.get(m,math.nan)))]
+        vals=[]
+        for metric in complexity:
+            value=float(r.get(metric,math.nan)); mean,sd=distributions[metric]
+            if math.isfinite(value) and math.isfinite(sd) and sd:
+                vals.append((value-mean)/sd)
         if vals and math.isfinite(float(r.get('binding_score',math.nan))): bind.append(float(r['binding_score'])); comp.append(float(np.mean(vals)))
     corr=float(np.corrcoef(bind,comp)[0,1]) if len(bind)>2 and np.std(bind)>0 and np.std(comp)>0 else math.nan
     fits['correlation']=corr
@@ -358,10 +449,32 @@ def fits_for(rows, behavior, np):
             else: diss=f'Behavioural threshold at {LEVELS[threshold]}; binding comparison unavailable.'
     else: diss='Insufficient behavioural summary data to assess dissociation.'
     fits['dissociation']=diss
+    by_subject={}
+    for row in rows:
+        by_subject.setdefault(row['subject'], {})[row['level']]=row
+    dissociated=evaluable=0
+    for subject, conditions in (subject_behavior or {}).items():
+        if not all(level in conditions for level in LEVELS):
+            continue
+        baseline=conditions[LEVELS[0]]
+        threshold=next((i for i,level in enumerate(LEVELS[1:],1)
+                        if (math.isfinite(baseline['accuracy_percent']) and math.isfinite(conditions[level]['accuracy_percent']) and conditions[level]['accuracy_percent']<baseline['accuracy_percent'])
+                        or (math.isfinite(baseline['mean_rt']) and math.isfinite(conditions[level]['mean_rt']) and conditions[level]['mean_rt']>baseline['mean_rt'])),None)
+        if threshold is None:
+            continue
+        series=by_subject.get(subject,{})
+        binding=[float(series[level]['binding_score']) for level in LEVELS if level in series and math.isfinite(float(series[level].get('binding_score',math.nan)))]
+        if not math.isfinite(float(series.get(LEVELS[0],{}).get('binding_score',math.nan))) or not math.isfinite(float(series.get(LEVELS[threshold],{}).get('binding_score',math.nan))) or len(binding)<2:
+            continue
+        span=max(binding)-min(binding)
+        evaluable+=1
+        if abs(float(series[LEVELS[threshold]]['binding_score'])-float(series[LEVELS[0]]['binding_score']))<=.2*span:
+            dissociated+=1
+    fits['dissociation_count']={'count':dissociated,'evaluable':evaluable}
     return fits
 
 
-def figure(rows):
+def figure(rows, np):
     FIGURES.mkdir(parents=True,exist_ok=True); metrics=['binding_score','participation_ratio','lempel_ziv','permutation_entropy','spectral_entropy']; colors=['#2455a4','#e17c05','#3a923a','#aa3377','#36a2ae']; s=['<svg xmlns="http://www.w3.org/2000/svg" width="900" height="500"><rect width="100%" height="100%" fill="white"/><text x="450" y="25" text-anchor="middle">Graded dose-response, subject-level means</text>']
     for j,m in enumerate(metrics):
         x0=80+(j%2)*410; y0=65+(j//2)*135; w=320; h=85; vals=[float(r[m]) for r in rows if math.isfinite(float(r.get(m,math.nan)))];
@@ -378,16 +491,13 @@ def figure(rows):
 
 
 def analyse(np, signal, loadmat):
-    errors=[]; behavior=[]; subject_rows=[]; window_rows=[]; named=set(); channels=[]
+    errors=[]; behavior=[]; subject_behavior={}; behavior_by_recording={}; subject_rows=[]; window_rows=[]; named=set(); channels=[]; channel_notes=[]
     with zipfile.ZipFile(ARCHIVE) as z:
         files=[f for f in z.infolist() if not f.is_dir()]
-        for f in files:
-            if Path(f.filename).name.lower()=='datainfo.mat':
-                try:
-                    from io import BytesIO
-                    behavior=behavior_summary(list(walk(loadmat(BytesIO(z.read(f)),squeeze_me=True,struct_as_record=False))),np)
-                    if any(math.isfinite(b['mean_rt']) or math.isfinite(b['accuracy_percent']) for b in behavior): break
-                except Exception as e: errors.append(f'{f.filename}: {type(e).__name__}: {e}')
+        info=next((f for f in files if Path(f.filename).name.lower()=='datainfo.mat'),None)
+        if info is None:
+            raise ValueError('datainfo.mat is missing from the acquired dataset')
+        behavior_by_recording, subject_behavior, behavior=behaviour_metadata(z.read(info),np,loadmat)
         recs=[f for f in files if Path(f.filename).suffix.lower() in ('.mat','.edf','.bdf','.set','.vhdr') and Path(f.filename).name.lower()!='datainfo.mat']
         grouped={}
         for f in recs:
@@ -400,16 +510,24 @@ def analyse(np, signal, loadmat):
                 if p not in ('','.'): parents.setdefault(p,[]).append(f)
             if len(parents)==20: grouped={f'sub-{i:02d}':v for i,(_,v) in enumerate(sorted(parents.items()),1)}
         for sid, entries in sorted(grouped.items()):
-            entries.sort(key=lambda f:f.filename.lower()); mapped=[(f,level_of(f.filename)) for f in entries]
-            if len(entries)==4 and all(l is None for _,l in mapped):
-                mapped=list(zip(entries,LEVELS)); errors.append(f'{sid}: condition names absent; sorted filenames assigned to four ordered levels; verify this mapping.')
+            entries.sort(key=lambda f:f.filename.lower()); mapped=[]
+            for f in entries:
+                item=behavior_by_recording.get(Path(f.filename).stem.casefold())
+                if item is None:
+                    errors.append(f'{f.filename}: no matching datainfo row; skipped.')
+                    continue
+                mapped.append((f,item['level']))
             for f,level in mapped:
-                if not level: errors.append(f'{f.filename}: cannot map filename to condition; skipped.'); continue
                 named.add(level)
                 try:
-                    x,fs,err=eeg_from_entry(f.filename,z.read(f),np,loadmat)
+                    companion_name=str(Path(f.filename).with_suffix('.fdt'))
+                    companion=next((n for n in z.namelist() if n.casefold()==companion_name.casefold()),None)
+                    payload=z.read(companion) if companion else None
+                    x,fs,err=eeg_from_entry(f.filename,z.read(f),np,loadmat,payload)
                     if err or x is None: raise ValueError(err or 'no signal')
-                    if 91 in x.shape: channels.append(91)
+                    channels.append(x.shape[1])
+                    if x.shape[1]!=91:
+                        channel_notes.append(f'{f.filename}: loaded samples × channels shape {x.shape}; continuing with {x.shape[1]} channels.')
                     x,bad=preprocess(x,fs,np,signal)
                     if x.shape[1]<32: raise ValueError(f'only {x.shape[1]} retained channels')
                     per=[]; wi=0
@@ -426,19 +544,26 @@ def analyse(np, signal, loadmat):
                 sf=['subject','level','level_order','windows','retained_channels','excluded_channel_indices']+METRICS
                 wf=['subject','level','level_order','window_index','start_s','end_s','sampling_rate_hz','input_channels','retained_channels','excluded_channel_indices']+METRICS
                 save_csv(SUBJECTS_CSV,subject_rows,sf); save_csv(WINDOWS_CSV,window_rows,wf)
-                ver={'subjects':len(grouped),'channels':91 if channels else 'not verified','levels':[x for x in LEVELS if x in named]}
-                report(ver,behavior,subject_rows,errors,fits_for(subject_rows,behavior,np))
-                git_checkpoint(['scripts/run_graded.py','TEST2_GRADED_REPORT.md','graded_subject_level.csv','graded_windows.csv','figures/graded_dose_response.svg'],f'TEST2 graded checkpoint: {sid}')
+                ver={'subjects':len(grouped),'channels':91 if channels and all(c==91 for c in channels) else sorted(set(channels)) if channels else 'not verified','levels':[x for x in LEVELS if x in named]}
+                fits=fits_for(subject_rows,behavior,np,subject_behavior)
+                report(ver,behavior,subject_rows,errors,fits)
+                git_checkpoint(['scripts/run_graded.py','requirements.txt','TEST2_GRADED_REPORT.md','graded_subject_level.csv','graded_windows.csv','figures/graded_dose_response.svg'],f'TEST2 graded checkpoint: {sid}')
                 print(f'CHECKPOINT subject={sid}',flush=True)
-    ver={'subjects':len(grouped),'channels':91 if channels and len(channels)==len(subject_rows) else (max([r.get('retained_channels',0) for r in subject_rows],default='not verified')),'levels':[x for x in LEVELS if x in named]}
+    ver={'subjects':len(grouped),'channels':91 if channels and all(c==91 for c in channels) else sorted(set(channels)) if channels else 'not verified','levels':[x for x in LEVELS if x in named]}
     if len(grouped)!=20: errors.append(f'Verification mismatch: {len(grouped)} subjects found; expected 20.')
-    if ver['channels']!=91: errors.append(f"Verification mismatch: 91 EEG channels not confirmed (observed {ver['channels']}).")
+    if any(c!=91 for c in channels): errors.append(f"Verification mismatch: expected 91 EEG channels per recording; observed counts {sorted(set(channels))}.")
     if ver['levels']!=LEVELS: errors.append(f'Verification mismatch: levels found {ver["levels"]}; expected {LEVELS}.')
-    fits=fits_for(subject_rows,behavior,np)
+    if len(behavior_by_recording)!=80: errors.append(f'Behavior metadata has {len(behavior_by_recording)} recording rows; expected 80.')
+    fits=fits_for(subject_rows,behavior,np,subject_behavior)
     sf=['subject','level','level_order','windows','retained_channels','excluded_channel_indices']+METRICS
     wf=['subject','level','level_order','window_index','start_s','end_s','sampling_rate_hz','input_channels','retained_channels','excluded_channel_indices']+METRICS
-    save_csv(SUBJECTS_CSV,subject_rows,sf); save_csv(WINDOWS_CSV,window_rows,wf); figure(subject_rows); report(ver,behavior,subject_rows,errors,fits,True)
-    git_checkpoint(['scripts/run_graded.py','TEST2_GRADED_REPORT.md','graded_subject_level.csv','graded_windows.csv','figures/graded_dose_response.svg'],'TEST2 graded final analysis')
+    save_csv(SUBJECTS_CSV,subject_rows,sf); save_csv(WINDOWS_CSV,window_rows,wf); figure(subject_rows,np); report(ver,behavior,subject_rows,errors,fits,True)
+    if channel_notes:
+        report_text=REPORT.read_text(encoding='utf-8')
+        section='## Channel shape observations\n\n'+'\n'.join(f'- {note}' for note in channel_notes)+'\n\n'
+        report_text=report_text.replace('## Excluded channels',section+'## Excluded channels')
+        REPORT.write_text(report_text,encoding='utf-8')
+    git_checkpoint(['scripts/run_graded.py','requirements.txt','TEST2_GRADED_REPORT.md','graded_subject_level.csv','graded_windows.csv','figures/graded_dose_response.svg'],'TEST2 graded final analysis')
     print('BEHAVIOUR LEVEL TABLE',flush=True); print('level,accuracy_percent,mean_rt',flush=True)
     for b in behavior: print(f"{b['level']},{b['accuracy_percent']},{b['mean_rt']}",flush=True)
     print(f'Verification: {ver}',flush=True)
