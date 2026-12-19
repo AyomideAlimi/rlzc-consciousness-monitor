@@ -51,3 +51,7 @@ A behavioral impairment threshold with binding_score preserved while complexity 
 
 - graded_subject_level_v2.csv
 - graded_windows_v2.csv
+
+## Acquisition
+
+The existing cached Cambridge archive was reused; no new download was performed.
