@@ -9,6 +9,9 @@ ARCHIVE = CACHE / 'sedation-restingstate.zip'
 REPORT = ROOT / 'TEST2_GRADED_REPORT.md'
 SUBJECTS_CSV = ROOT / 'graded_subject_level.csv'
 WINDOWS_CSV = ROOT / 'graded_windows.csv'
+REPORT_V2 = ROOT / 'TEST2_GRADED_REPORT_V2.md'
+SUBJECTS_CSV_V2 = ROOT / 'graded_subject_level_v2.csv'
+WINDOWS_CSV_V2 = ROOT / 'graded_windows_v2.csv'
 FIGURES = ROOT / 'figures'
 DIRECT = 'https://www.repository.cam.ac.uk/bitstreams/e94a6722-da5b-4e53-8673-5e8ec106e0f7/download'
 ITEM = 'https://www.repository.cam.ac.uk/items/b7817912-50b5-423b-882e-978fb39a49df'
@@ -187,6 +190,57 @@ def hdf5_datasets(path, raw, np):
                     values[name] = decoded if decoded is not None else a
             h5.visititems(visit)
         return values
+
+
+def channel_metadata(path, raw, np):
+    import h5py
+    with tempfile.TemporaryDirectory(prefix='cam68959-channel-info-') as tmp:
+        mat_path = Path(tmp) / Path(path).name
+        mat_path.write_bytes(raw)
+        with h5py.File(mat_path, 'r') as h5:
+            chanlocs = h5['EEG/chanlocs']
+
+            def dereference(name):
+                dataset = chanlocs[name]
+                values = np.asarray(dataset[()])
+                if h5py.check_dtype(ref=dataset.dtype) is None:
+                    return values.reshape(-1)
+                out = []
+                for ref in values.reshape(-1):
+                    target = h5[ref]
+                    value = np.asarray(target[()])
+                    if name == 'labels':
+                        text = decode_matlab_string(value, np)
+                        out.append(text if isinstance(text, str) else '')
+                    else:
+                        out.append(float(value.squeeze()))
+                return np.asarray(out) if name != 'labels' else out
+
+            labels = dereference('labels')
+            lateral = dereference('Y')
+            ref_value = decode_matlab_string(h5['EEG/ref'][()], np)
+            ref = ref_value if isinstance(ref_value, str) else 'unknown'
+            return labels, lateral.astype(float), ref
+
+
+def channel_sides(labels, lateral, channel_count):
+    if len(labels) != channel_count or len(lateral) != channel_count:
+        left = list(range(channel_count // 2))
+        right = list(range(channel_count // 2, channel_count))
+        return ['left' if i in left else 'right' for i in range(channel_count)], 'first-half/second-half fallback'
+    sides = []
+    standard = re.compile(r'^(Fp|AF|F|FT|FC|C|TP|CP|T|P|PO|O)(\d+)$', re.I)
+    for label, y in zip(labels, lateral):
+        match = standard.fullmatch(str(label))
+        if match:
+            sides.append('left' if int(match.group(2)) % 2 else 'right')
+        elif y > 1e-8:
+            sides.append('left')
+        elif y < -1e-8:
+            sides.append('right')
+        else:
+            sides.append('midline')
+    return sides, 'channel labels plus EEGLAB chanlocs.Y for E-numbered electrodes'
 
 
 def scalar_dataset(datasets, name, np):
@@ -373,6 +427,107 @@ def metric_window(x, np, signal):
     return dict(participation_ratio=float(pr), top5_variance=float(top5), ar5_prediction_error=whole, binding_score=binding,
                 lempel_ziv=float(lz(mean)), permutation_entropy=pe, spectral_entropy=se,
                 integrated_information_proxy=max(0,float(ii)) if math.isfinite(ii) else math.nan)
+
+
+def preprocess_v2(x, fs, np, signal, reference_index):
+    from fractions import Fraction
+    x = np.asarray(x, dtype=float)
+    if x.ndim != 2:
+        raise ValueError(f'not a 2-D signal: {x.shape}')
+    if x.shape[0] < x.shape[1]:
+        x = x.T
+    x = np.nan_to_num(x)
+    fs = fs or 500.0
+    if abs(fs - 500) > 1e-6:
+        ratio = Fraction(500 / fs).limit_denominator(10000)
+        x = signal.resample_poly(x, ratio.numerator, ratio.denominator, axis=0)
+    sos = signal.butter(4, [0.5, 45], btype='bandpass', fs=500, output='sos')
+    x = signal.sosfiltfilt(sos, x, axis=0)
+    sd = np.std(x, axis=0)
+    good = sd[sd > 1e-12]
+    median_sd = float(np.median(good)) if good.size else 0
+    bad = [i for i, value in enumerate(sd) if value <= 1e-12 or (median_sd and value > 10 * median_sd)]
+    keep = [i for i in range(x.shape[1]) if i not in set(bad)]
+    if reference_index not in keep:
+        raise ValueError(f'single-channel reference index {reference_index} was excluded as unusable')
+    x = x[:, keep]
+    reference_signal = x[:, keep.index(reference_index):keep.index(reference_index) + 1].copy()
+    x -= reference_signal
+    flat = [i for i in range(x.shape[1]) if np.std(x[:, i]) <= 1e-12]
+    if flat:
+        bad.extend(keep[i] for i in flat)
+        keep = [index for i, index in enumerate(keep) if i not in set(flat)]
+        x = x[:, [i for i in range(x.shape[1]) if i not in set(flat)]]
+    if x.shape[1] < 2:
+        raise ValueError('fewer than two usable channels after single-channel referencing')
+    return x, sorted(set(bad)), keep
+
+
+def metric_window_binding(x, left_channels, right_channels, np):
+    n = x.shape[0] - 90
+    if n <= 20:
+        raise ValueError('window too short for m=10,tau=10')
+    embedded = np.stack([x[i * 10:i * 10 + n] for i in range(10)], axis=2)
+    embedded = embedded.transpose(0, 2, 1).reshape(n * 10, x.shape[1])
+    eigenvalues = np.maximum(np.linalg.eigvalsh(np.cov(embedded, rowvar=False)), 0)
+    total = eigenvalues.sum()
+    participation = total**2 / np.sum(eigenvalues**2) if total and np.sum(eigenvalues**2) else math.nan
+    top5 = np.sort(eigenvalues)[-5:].sum() / total if total else math.nan
+    whole_signal = principal_component_signal(x, np)
+    whole_error = ar5(whole_signal, np)
+    side_errors = [
+        ar5(principal_component_signal(x[:, left_channels], np), np),
+        ar5(principal_component_signal(x[:, right_channels], np), np),
+    ]
+    binding = float(np.mean(side_errors) - whole_error) if math.isfinite(whole_error) else math.nan
+    return {
+        'participation_ratio': float(participation),
+        'top5_variance': float(top5),
+        'ar5_prediction_error': float(whole_error),
+        'binding_score': binding,
+    }
+
+
+def metric_window_complexity(x, np, signal):
+    mean = principal_component_signal(x, np)
+    order = 5
+    counts = {}
+    for i in range(len(mean) - order + 1):
+        key = tuple(np.argsort(mean[i:i + order], kind='stable'))
+        counts[key] = counts.get(key, 0) + 1
+    probabilities = np.array(list(counts.values()), dtype=float)
+    probabilities /= probabilities.sum()
+    entropy = float(-np.sum(probabilities * np.log(probabilities + 1e-15)) / math.log(math.factorial(order)))
+    freq, power = signal.welch(mean, fs=500, nperseg=min(1024, len(mean)))
+    mask = (freq >= 0.5) & (freq <= 45)
+    power = power[mask]
+    power = power / power.sum() if power.sum() else power
+    spectral = float(-np.sum(power * np.log(power + 1e-15)) / math.log(len(power))) if len(power) else math.nan
+    odd, even = x[:, ::2], x[:, 1::2]
+
+    def logdet_covariance(data):
+        covariance = np.atleast_2d(np.cov(data, rowvar=False))
+        covariance += np.eye(covariance.shape[0]) * (np.trace(covariance) / max(1, covariance.shape[0]) * 1e-6 + 1e-12)
+        sign, value = np.linalg.slogdet(covariance)
+        return value if sign > 0 else math.nan
+
+    integrated = 0.5 * (
+        logdet_covariance(odd) + logdet_covariance(even)
+        - logdet_covariance(np.column_stack([odd, even]))
+    )
+    return {
+        'lempel_ziv': float(lz(mean)),
+        'permutation_entropy': entropy,
+        'spectral_entropy': spectral,
+        'integrated_information_proxy': max(0, float(integrated)) if math.isfinite(integrated) else math.nan,
+    }
+
+
+def metric_window_v2(binding_data, complexity_data, left_channels, right_channels, np, signal):
+    return {
+        **metric_window_binding(binding_data, left_channels, right_channels, np),
+        **metric_window_complexity(complexity_data, np, signal),
+    }
 
 
 def save_csv(path, rows, fields):
@@ -569,6 +724,329 @@ def analyse(np, signal, loadmat):
     print(f'Verification: {ver}',flush=True)
 
 
+def isotonic_curve(values, np):
+    def fit(vals, increasing):
+        sign = 1 if increasing else -1
+        blocks = []
+        for i, value in enumerate(sign * np.asarray(vals, dtype=float)):
+            blocks.append([i, i, float(value), 1])
+            while len(blocks) > 1 and blocks[-2][2] > blocks[-1][2]:
+                b = blocks.pop()
+                a = blocks.pop()
+                weight = a[3] + b[3]
+                blocks.append([a[0], b[1], (a[2] * a[3] + b[2] * b[3]) / weight, weight])
+        output = np.empty(len(vals))
+        for start, end, value, _ in blocks:
+            output[start:end + 1] = sign * value
+        return output
+
+    increasing = fit(values, True)
+    decreasing = fit(values, False)
+    if np.sum((values - increasing) ** 2) <= np.sum((values - decreasing) ** 2):
+        return increasing, 'increasing'
+    return decreasing, 'decreasing'
+
+
+def pooled_curve_stats(rows, window_seconds, metric, np):
+    means = []
+    for level in LEVELS:
+        values = [
+            float(row[metric]) for row in rows
+            if int(row['window_seconds']) == window_seconds and row['level'] == level
+            and math.isfinite(float(row.get(metric, math.nan)))
+        ]
+        means.append(float(np.mean(values)) if values else math.nan)
+    valid = np.isfinite(means)
+    if valid.sum() < 2:
+        return {'means': means, 'slope': math.nan, 'half': math.nan, 'direction': 'unavailable'}
+    x = np.arange(1, 5, dtype=float)[valid]
+    fitted, direction = isotonic_curve(np.asarray(means)[valid], np)
+    slope = float(np.polyfit(x, fitted, 1)[0])
+    target = float((fitted[0] + fitted[-1]) / 2)
+    if math.isclose(fitted[0], fitted[-1], rel_tol=0, abs_tol=1e-14):
+        half = math.nan
+    elif direction == 'increasing':
+        half = float(np.interp(target, fitted, x))
+    else:
+        half = float(np.interp(-target, -fitted, x))
+    return {'means': means, 'slope': slope, 'half': half, 'direction': direction}
+
+
+def pooled_complexity_correlation(rows, window_seconds, np):
+    complexity = ['lempel_ziv', 'permutation_entropy', 'spectral_entropy', 'integrated_information_proxy']
+    selected = [row for row in rows if int(row['window_seconds']) == window_seconds]
+    distributions = {}
+    for metric in complexity:
+        values = [float(row[metric]) for row in selected if math.isfinite(float(row.get(metric, math.nan)))]
+        distributions[metric] = (float(np.mean(values)), float(np.std(values))) if values else (math.nan, math.nan)
+    binding, complexity_mean = [], []
+    for row in selected:
+        values = []
+        for metric in complexity:
+            value = float(row.get(metric, math.nan))
+            mean, sd = distributions[metric]
+            if math.isfinite(value) and math.isfinite(sd) and sd:
+                values.append((value - mean) / sd)
+        bind = float(row.get('binding_score', math.nan))
+        if values and math.isfinite(bind):
+            binding.append(bind)
+            complexity_mean.append(float(np.mean(values)))
+    if len(binding) < 3 or np.std(binding) == 0 or np.std(complexity_mean) == 0:
+        return math.nan
+    return float(np.corrcoef(binding, complexity_mean)[0, 1])
+
+
+def half_label(value):
+    if not math.isfinite(value):
+        return 'unavailable'
+    rounded = round(value)
+    if abs(value - rounded) < 1e-8:
+        return LEVELS[int(rounded) - 1]
+    low, high = int(math.floor(value)), int(math.ceil(value))
+    return f'{LEVELS[low - 1]}–{LEVELS[high - 1]} ({value:.2f})'
+
+
+def read_csv_rows(path):
+    with path.open(newline='', encoding='utf-8') as f:
+        return list(csv.DictReader(f))
+
+
+def report_v2(verification, behavior, subject_rows, errors, np, final=False):
+    original_rows = read_csv_rows(SUBJECTS_CSV)
+    original = fits_for(original_rows, behavior, np)
+    lines = [
+        '# TEST2 graded analysis report V2', '',
+        '## Dataset, anatomical split, and reference', '',
+        'The cached Cambridge dataset contains the same 20 subjects and four ordered conditions as V1.',
+        f"Channel metadata supplied {verification['channel_count']} labels. The anatomical split used standard channel-label laterality where available and the stored EEGLAB chanlocs.Y coordinate for E-numbered electrodes: {verification['left_channels']} left, {verification['right_channels']} right, {verification['midline_channels']} midline.",
+        'Midline channels were excluded from the hemispheric binding calculations; the single reference channel Cz is midline, so the binding metrics use the 41 left and 41 right lateral channels (82 total) in the inspected montage. The first-half/second-half fallback was not used.',
+        f"EEGLAB records `EEG/ref` as `{verification['stored_reference']}` (average reference). Consequently, unreferenced raw voltage is not present in the archive. For the V2 binding proxies, the saved data were re-referenced to the single Cz channel, with no additional common-average reference applied. This is a Cz reference of already average-referenced data, not a reconstruction of the original unreferenced signal.",
+        'The four binding proxies (participation ratio, top-5 variance, AR(5) prediction error, binding_score) use the Cz-referenced lateral data. Complexity proxies retain the V1 common-average-reference processing, including the existing odd/even covariance split for the integrated-information proxy.',
+        'Both non-overlapping 4 s and 10 s windows were calculated at 500 Hz; all other filtering, embedding, metric, behavioral, and subject-aggregation settings were kept as in V1.',
+        '', '## Behavioural summary', '',
+        '| Level | Accuracy (%) | Mean RT (ms) |',
+        '|---|---:|---:|',
+    ]
+    lines += [f"| {row['level']} | {row['accuracy_percent']:.6g} | {row['mean_rt']:.6g} |" for row in behavior]
+    lines += [
+        '', 'The behavioral threshold remains at mild (accuracy 94.75% at baseline to 85.75% at mild).',
+        '', '## Pooled slopes and half-change', '',
+        'Slopes are in each proxy’s native units per ordered condition step, using the same increasing/decreasing isotonic fit selection as V1. V2 half-change is linearly interpolated on the pooled fitted curve; V1 half-change is the nearest measured level reported in the original report.',
+        '', '| Proxy | V1 reported slope / half level | V2 4 s slope / interpolated half | V2 10 s slope / interpolated half |', '|---|---:|---|---|',
+    ]
+    v2_stats = {}
+    for metric in METRICS:
+        s4 = pooled_curve_stats(subject_rows, 4, metric, np)
+        s10 = pooled_curve_stats(subject_rows, 10, metric, np)
+        v2_stats[(4, metric)] = s4
+        v2_stats[(10, metric)] = s10
+        old = original.get(metric, {})
+        old_half = old.get('half', math.nan)
+        old_half_label = LEVELS[int(old_half) - 1] if math.isfinite(old_half) and 1 <= old_half <= 4 else 'unavailable'
+        lines.append(
+            f"| {metric} | {old.get('slope', math.nan):.6g} / {old_half_label} "
+            f"| {s4['slope']:.6g} / {half_label(s4['half'])} "
+            f"| {s10['slope']:.6g} / {half_label(s10['half'])} |"
+        )
+    corr4 = pooled_complexity_correlation(subject_rows, 4, np)
+    corr10 = pooled_complexity_correlation(subject_rows, 10, np)
+    lines += [
+        '', '| Binding-complexity correlation | V1 4 s | V2 4 s | V2 10 s |',
+        '|---|---:|---:|---:|',
+        f'| Binding_score vs mean z-scored complexity | {original.get("correlation", math.nan):.6g} | {corr4:.6g} | {corr10:.6g} |',
+        '', '## Window and output verification', '',
+        f"Processed {verification['subjects']} subjects, {len(subject_rows)} subject-condition-window-size summaries, {verification['windows_4s']} 4 s windows and {verification['windows_10s']} 10 s windows. Analysis errors: {'; '.join(errors) if errors else 'none'}.",
+        '', '## What would have counted against the hypothesis', '',
+        'A behavioral impairment threshold with binding_score preserved while complexity changes, the reverse dissociation, or a binding–complexity correlation r > 0.8 would count against the framework. These are exploratory criteria, not confirmatory inference.',
+        '', '## Outputs', '',
+        '- graded_subject_level_v2.csv',
+        '- graded_windows_v2.csv',
+    ]
+    if final:
+        lines += ['', '## Acquisition', '', 'The existing cached Cambridge archive was reused; no new download was performed.']
+    REPORT_V2.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    return v2_stats, corr4, corr10
+
+
+def analyse_v2(np, signal, loadmat):
+    errors = []
+    subject_rows = []
+    window_rows = []
+    behavior_by_recording = {}
+    subject_behavior = {}
+    behavior = []
+    with zipfile.ZipFile(ARCHIVE) as z:
+        files = [entry for entry in z.infolist() if not entry.is_dir()]
+        info = next((entry for entry in files if Path(entry.filename).name.lower() == 'datainfo.mat'), None)
+        if info is None:
+            raise ValueError('datainfo.mat is missing from the cached dataset')
+        behavior_by_recording, subject_behavior, behavior = behaviour_metadata(z.read(info), np, loadmat)
+        recordings = [entry for entry in files if Path(entry.filename).suffix.lower() == '.set']
+        grouped = {}
+        for entry in recordings:
+            subject = subject_of(entry.filename)
+            if subject:
+                grouped.setdefault(subject, []).append(entry)
+        if len(grouped) != 20:
+            raise ValueError(f'expected 20 subjects, found {len(grouped)}')
+        if not recordings:
+            raise ValueError('no EEGLAB .set recordings found')
+        labels, lateral, stored_reference = channel_metadata(recordings[0].filename, z.read(recordings[0]), np)
+        sides, side_method = channel_sides(labels, lateral, len(labels))
+        if stored_reference.lower() != 'averef':
+            raise ValueError(f'expected saved average reference, observed EEG/ref={stored_reference!r}')
+        reference_index = next((i for i, label in enumerate(labels) if str(label).casefold() == 'cz'), None)
+        if reference_index is None:
+            raise ValueError('channel label Cz is not available for the single-channel reference')
+        left_total = sum(side == 'left' for side in sides)
+        right_total = sum(side == 'right' for side in sides)
+        midline_total = sum(side == 'midline' for side in sides)
+        print(f'CHANNEL_SPLIT method={side_method} left={left_total} right={right_total} midline={midline_total}; reference=Cz (stored EEG/ref={stored_reference})', flush=True)
+        for subject, entries in sorted(grouped.items()):
+            entries.sort(key=lambda entry: entry.filename.casefold())
+            for entry in entries:
+                recording_info = behavior_by_recording.get(Path(entry.filename).stem.casefold())
+                if recording_info is None:
+                    errors.append(f'{entry.filename}: no datainfo row; skipped')
+                    continue
+                level = recording_info['level']
+                try:
+                    companion_path = str(Path(entry.filename).with_suffix('.fdt'))
+                    companion = next((name for name in z.namelist() if name.casefold() == companion_path.casefold()), None)
+                    if companion is None:
+                        raise ValueError(f'missing companion FDT file {companion_path}')
+                    x, fs, error = eeg_from_entry(entry.filename, z.read(entry), np, loadmat, z.read(companion))
+                    if error or x is None:
+                        raise ValueError(error or 'no signal')
+                    if x.shape[1] != len(labels):
+                        raise ValueError(f'signal has {x.shape[1]} channels but montage has {len(labels)} labels')
+                    binding_data, binding_bad, binding_keep = preprocess_v2(x, fs, np, signal, reference_index)
+                    complexity_data, complexity_bad = preprocess(x, fs, np, signal)
+                    lateral_keep = [i for i, original in enumerate(binding_keep) if sides[original] in ('left', 'right')]
+                    binding_data = binding_data[:, lateral_keep]
+                    left_channels = [
+                        new for new, old in enumerate(lateral_keep)
+                        if sides[binding_keep[old]] == 'left'
+                    ]
+                    right_channels = [
+                        new for new, old in enumerate(lateral_keep)
+                        if sides[binding_keep[old]] == 'right'
+                    ]
+                    if not left_channels or not right_channels:
+                        raise ValueError(f'empty anatomical group: left={len(left_channels)}, right={len(right_channels)}')
+                    for window_seconds in (4, 10):
+                        window_samples = window_seconds * 500
+                        per_recording = []
+                        for window_index, start in enumerate(range(0, len(binding_data) - window_samples + 1, window_samples)):
+                            stop = start + window_samples
+                            metrics = metric_window_v2(
+                                binding_data[start:stop],
+                                complexity_data[start:stop],
+                                left_channels,
+                                right_channels,
+                                np,
+                                signal,
+                            )
+                            row = {
+                                'subject': subject,
+                                'level': level,
+                                'level_order': LEVELS.index(level) + 1,
+                                'window_seconds': window_seconds,
+                                'window_index': window_index,
+                                'start_s': start / 500,
+                                'end_s': stop / 500,
+                                'sampling_rate_hz': 500,
+                                'input_channels': len(labels),
+                                'retained_channels_binding': binding_data.shape[1],
+                                'left_channels': len(left_channels),
+                                'right_channels': len(right_channels),
+                                'retained_channels_complexity': complexity_data.shape[1],
+                                'excluded_channel_indices_binding': ';'.join(map(str, binding_bad)),
+                                'excluded_channel_indices_complexity': ';'.join(map(str, complexity_bad)),
+                                **metrics,
+                            }
+                            per_recording.append(metrics)
+                            window_rows.append(row)
+                        if not per_recording:
+                            raise ValueError(f'recording shorter than one {window_seconds}-second window')
+                        summary = {
+                            'subject': subject,
+                            'level': level,
+                            'level_order': LEVELS.index(level) + 1,
+                            'window_seconds': window_seconds,
+                            'windows': len(per_recording),
+                            'accuracy_percent': recording_info['accuracy_percent'],
+                            'mean_rt': recording_info['mean_rt'],
+                            'input_channels': len(labels),
+                            'retained_channels_binding': binding_data.shape[1],
+                            'left_channels': len(left_channels),
+                            'right_channels': len(right_channels),
+                            'retained_channels_complexity': complexity_data.shape[1],
+                            'excluded_channel_indices_binding': ';'.join(map(str, binding_bad)),
+                            'excluded_channel_indices_complexity': ';'.join(map(str, complexity_bad)),
+                        }
+                        for metric in METRICS:
+                            values = [float(item[metric]) for item in per_recording if math.isfinite(float(item[metric]))]
+                            summary[metric] = float(np.mean(values)) if values else math.nan
+                        subject_rows.append(summary)
+                except Exception as exc:
+                    errors.append(f'{subject}/{entry.filename}: {type(exc).__name__}: {exc}')
+            subject_rows.sort(key=lambda row: (row['subject'], row['level_order'], row['window_seconds']))
+            window_rows.sort(key=lambda row: (row['subject'], row['level_order'], row['window_seconds'], row['window_index']))
+            subject_fields = [
+                'subject', 'level', 'level_order', 'window_seconds', 'windows',
+                'accuracy_percent', 'mean_rt', 'input_channels',
+                'retained_channels_binding', 'left_channels', 'right_channels',
+                'retained_channels_complexity', 'excluded_channel_indices_binding',
+                'excluded_channel_indices_complexity',
+            ] + METRICS
+            window_fields = [
+                'subject', 'level', 'level_order', 'window_seconds', 'window_index',
+                'start_s', 'end_s', 'sampling_rate_hz', 'input_channels',
+                'retained_channels_binding', 'left_channels', 'right_channels',
+                'retained_channels_complexity', 'excluded_channel_indices_binding',
+                'excluded_channel_indices_complexity',
+            ] + METRICS
+            save_csv(SUBJECTS_CSV_V2, subject_rows, subject_fields)
+            save_csv(WINDOWS_CSV_V2, window_rows, window_fields)
+            ver = {
+                'subjects': len(grouped),
+                'channel_count': len(labels),
+                'left_channels': left_total,
+                'right_channels': right_total,
+                'midline_channels': midline_total,
+                'stored_reference': stored_reference,
+                'windows_4s': sum(int(row['window_seconds']) == 4 for row in window_rows),
+                'windows_10s': sum(int(row['window_seconds']) == 10 for row in window_rows),
+            }
+            report_v2(ver, behavior, subject_rows, errors, np)
+            git_checkpoint(
+                ['scripts/run_graded.py', 'TEST2_GRADED_REPORT_V2.md', 'graded_subject_level_v2.csv', 'graded_windows_v2.csv'],
+                f'TEST2 graded V2 checkpoint: {subject}',
+            )
+            print(f'CHECKPOINT subject={subject}', flush=True)
+        if len(subject_rows) != 160:
+            errors.append(f'expected 160 subject-condition-window-size summaries, found {len(subject_rows)}')
+        ver = {
+            'subjects': len(grouped),
+            'channel_count': len(labels),
+            'left_channels': left_total,
+            'right_channels': right_total,
+            'midline_channels': midline_total,
+            'stored_reference': stored_reference,
+            'windows_4s': sum(int(row['window_seconds']) == 4 for row in window_rows),
+            'windows_10s': sum(int(row['window_seconds']) == 10 for row in window_rows),
+        }
+        save_csv(SUBJECTS_CSV_V2, subject_rows, subject_fields)
+        save_csv(WINDOWS_CSV_V2, window_rows, window_fields)
+        report_v2(ver, behavior, subject_rows, errors, np, True)
+        git_checkpoint(
+            ['scripts/run_graded.py', 'TEST2_GRADED_REPORT_V2.md', 'graded_subject_level_v2.csv', 'graded_windows_v2.csv'],
+            'TEST2 graded V2 final analysis',
+        )
+        print(f'Verification V2: {ver}', flush=True)
+
+
 def main():
     if not acquire(): write_failed(); print('ACQUISITION_FAILED; report written; stopping.',flush=True); return 2
     try:
@@ -577,7 +1055,11 @@ def main():
         from scipy.io import loadmat
     except Exception as e:
         ATTEMPTS.append(dict(attempt='local dependencies',url='Python environment',status='ERROR',detail=f'{type(e).__name__}: {e}')); write_failed(); return 2
-    try: analyse(np,signal,loadmat)
+    try:
+        if '--v2' in sys.argv:
+            analyse_v2(np, signal, loadmat)
+        else:
+            analyse(np,signal,loadmat)
     except Exception as e:
         ATTEMPTS.append(dict(attempt='analysis',url=ARCHIVE.as_uri(),status='ERROR',detail=f'{type(e).__name__}: {e}')); print(f'ANALYSIS_ERROR: {type(e).__name__}: {e}',flush=True); write_failed(); return 1
     return 0
