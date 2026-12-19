@@ -30,22 +30,22 @@ The dose response is fitted by choosing the increasing or decreasing isotonic fi
 
 | Proxy | Direction | Slope | Half-change level | Standardized effect |
 |---|---|---:|---:|---:|
-| participation_ratio | increasing | 0.134336 | 2 | 0.6212 |
-| top5_variance | decreasing | -0.0108716 | 2 | -0.5653 |
-| ar5_prediction_error | decreasing | -1.04255e-05 | 1 | -0.3429 |
-| binding_score | increasing | 4.74117e-06 | 2 | 0.1267 |
-| lempel_ziv | decreasing | -0.00266363 | 1 | 0.2396 |
-| permutation_entropy | increasing | 0.0028448 | 1 | 1.212 |
-| spectral_entropy | decreasing | -0.010907 | 4 | 0.3695 |
-| integrated_information_proxy | increasing | 2.59281 | 3 | 0.9302 |
+| participation_ratio | increasing | 0.12396 | 1 | 0.9403 |
+| top5_variance | decreasing | -0.00650775 | 1 | -0.3912 |
+| ar5_prediction_error | decreasing | -1.2915e-05 | 1 | -0.2725 |
+| binding_score | increasing | 3.19413e-06 | 2 | 0.06769 |
+| lempel_ziv | decreasing | -0.00462854 | 1 | 0.3975 |
+| permutation_entropy | increasing | 0.00216659 | 1 | 1.017 |
+| spectral_entropy | decreasing | -0.01601 | 4 | 0.7164 |
+| integrated_information_proxy | increasing | 1.64827 | 3 | 0.9103 |
 
-Binding vs mean z-scored complexity correlation across subject-level conditions: r=-0.16809.
+Binding vs mean z-scored complexity correlation across subject-level conditions: r=-0.16892.
 The prespecified r > 0.8 criterion was not met.
 
 ## Dissociation
 
-At mild, behaviour is impaired and binding_score changes by 26.9% of its span; no preserved-binding dissociation under the 20% heuristic.
-Binding-preserved behavioural dissociations: 0 / 2 evaluable subjects. The subject-level screening rule is a first behavioural threshold (accuracy decreases or RT increases vs baseline) with binding within 20% of that subject's full observed binding span; this is a heuristic, not confirmatory inference.
+At mild, behaviour is impaired and binding_score changes by 27.7% of its span; no preserved-binding dissociation under the 20% heuristic.
+Binding-preserved behavioural dissociations: 0 / 3 evaluable subjects. The subject-level screening rule is a first behavioural threshold (accuracy decreases or RT increases vs baseline) with binding within 20% of that subject's full observed binding span; this is a heuristic, not confirmatory inference.
 
 ## Excluded channels
 
