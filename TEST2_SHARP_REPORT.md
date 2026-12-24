@@ -6,7 +6,7 @@
 - Metadata was cloned from `https://github.com/OpenNeuroDatasets/ds004541.git`; EDF data are stored locally under `data/ds004541/` (ignored by Git).
 - Intended participant IDs: sub-02, sub-03, sub-04, sub-07, sub-08, sub-09, sub-10, sub-11.
 - Snapshot coverage is **not** two sessions for every participant: ses-01 exists for all eight, and ses-02 exists only for sub-11. The sub-11 events contain no loc or roc.
-- Completed recordings: sub-02/ses-01, sub-03/ses-01, sub-04/ses-01, sub-07/ses-01, sub-08/ses-01, sub-09/ses-01, sub-10/ses-01.
+- Completed recordings: sub-02/ses-01, sub-03/ses-01, sub-04/ses-01, sub-07/ses-01, sub-08/ses-01, sub-09/ses-01, sub-10/ses-01, sub-11/ses-01, sub-11/ses-02.
 - Sub-02 session-01 EDF path: `data/ds004541/sub-02/ses-01/eeg/sub-02_ses-01_task-anesthesia_eeg.edf` (HTTP 200; 295,411,352 bytes).
 - Local EDF paths:
 - `data/ds004541/sub-02/ses-01/eeg/sub-02_ses-01_task-anesthesia_eeg.edf`
@@ -16,6 +16,8 @@
 - `data/ds004541/sub-08/ses-01/eeg/sub-08_ses-01_task-anesthesia_eeg.edf`
 - `data/ds004541/sub-09/ses-01/eeg/sub-09_ses-01_task-anesthesia_eeg.edf`
 - `data/ds004541/sub-10/ses-01/eeg/sub-10_ses-01_task-anesthesia_eeg.edf`
+- `data/ds004541/sub-11/ses-01/eeg/sub-11_ses-01_task-anesthesia_eeg.edf`
+- `data/ds004541/sub-11/ses-02/eeg/sub-11_ses-02_task-anesthesia_eeg.edf`
 - The sub-02 EDF contains 69 channels including one stim channel; channels.tsv identifies the 58 EEG channels and distinguishes ten auxiliary channels that MNE otherwise labels EEG.
 
 ## Events
@@ -214,6 +216,24 @@ Full records, including signed/absolute shift, offset from loc, and pre/post slo
 | sub-10 | ses-01 | permutation_entropy_n5 | 650 | -111.013000 | -1.8525636 | 0.00085390949 | 0.00034493358 |
 | sub-10 | ses-01 | spectral_entropy_0_5_45 | 3010 | 2248.987000 | 5.1339961 | -0.15359576 | 0.094018607 |
 | sub-10 | ses-01 | top5_variance_fraction | 790 | 28.987000 | 2.098561 | 0.00052390324 | -1.820544e-05 |
+| sub-11 | ses-01 | ar5_prediction_error_v2 | 262 | — | -4.60718 | -0.62831893 | -0.00025546395 |
+| sub-11 | ses-01 | binding_composite | 726 | — | 1.0592248 | -1.5146466e-05 | 0.00021478334 |
+| sub-11 | ses-01 | integrated_information_proxy | 214 | — | -1.725348 | -0.0036586849 | -0.00087075316 |
+| sub-11 | ses-01 | lempel_ziv | 714 | — | -1.5110443 | 0.0012121855 | -0.00034753653 |
+| sub-11 | ses-01 | participation_ratio | 714 | — | -2.0649905 | 0.0014880774 | 0.00013863551 |
+| sub-11 | ses-01 | partition_irreducibility | 238 | — | 5.0253932 | 0.0066040651 | -0.22573949 |
+| sub-11 | ses-01 | permutation_entropy_n5 | 702 | — | -1.8688348 | 0.00023507116 | 0.00013210232 |
+| sub-11 | ses-01 | spectral_entropy_0_5_45 | 502 | — | -1.2664986 | -0.004377344 | -0.00013002028 |
+| sub-11 | ses-01 | top5_variance_fraction | 714 | — | 2.1061604 | -0.001013683 | -2.9147352e-05 |
+| sub-11 | ses-02 | ar5_prediction_error_v2 | 262 | — | -4.60718 | -0.62831893 | -0.00025546395 |
+| sub-11 | ses-02 | binding_composite | 726 | — | 1.0592248 | -1.5146466e-05 | 0.00021478334 |
+| sub-11 | ses-02 | integrated_information_proxy | 214 | — | -1.725348 | -0.0036586849 | -0.00087075316 |
+| sub-11 | ses-02 | lempel_ziv | 714 | — | -1.5110443 | 0.0012121855 | -0.00034753653 |
+| sub-11 | ses-02 | participation_ratio | 714 | — | -2.0649905 | 0.0014880774 | 0.00013863551 |
+| sub-11 | ses-02 | partition_irreducibility | 238 | — | 5.0253932 | 0.0066040651 | -0.22573949 |
+| sub-11 | ses-02 | permutation_entropy_n5 | 702 | — | -1.8688348 | 0.00023507116 | 0.00013210232 |
+| sub-11 | ses-02 | spectral_entropy_0_5_45 | 502 | — | -1.2664986 | -0.004377344 | -0.00013002028 |
+| sub-11 | ses-02 | top5_variance_fraction | 714 | — | 2.1061604 | -0.001013683 | -2.9147352e-05 |
 
 Per-window results: `test2_sharp_windows.csv`.
 
