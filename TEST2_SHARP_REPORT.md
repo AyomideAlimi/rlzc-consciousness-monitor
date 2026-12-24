@@ -6,12 +6,13 @@
 - Metadata was cloned from `https://github.com/OpenNeuroDatasets/ds004541.git`; EDF data are stored locally under `data/ds004541/` (ignored by Git).
 - Intended participant IDs: sub-02, sub-03, sub-04, sub-07, sub-08, sub-09, sub-10, sub-11.
 - Snapshot coverage is **not** two sessions for every participant: ses-01 exists for all eight, and ses-02 exists only for sub-11. The sub-11 events contain no loc or roc.
-- Completed recordings: sub-02/ses-01, sub-03/ses-01, sub-04/ses-01.
+- Completed recordings: sub-02/ses-01, sub-03/ses-01, sub-04/ses-01, sub-07/ses-01.
 - Sub-02 session-01 EDF path: `data/ds004541/sub-02/ses-01/eeg/sub-02_ses-01_task-anesthesia_eeg.edf` (HTTP 200; 295,411,352 bytes).
 - Local EDF paths:
 - `data/ds004541/sub-02/ses-01/eeg/sub-02_ses-01_task-anesthesia_eeg.edf`
 - `data/ds004541/sub-03/ses-01/eeg/sub-03_ses-01_task-anesthesia_eeg.edf`
 - `data/ds004541/sub-04/ses-01/eeg/sub-04_ses-01_task-anesthesia_eeg.edf`
+- `data/ds004541/sub-07/ses-01/eeg/sub-07_ses-01_task-anesthesia_eeg.edf`
 - The sub-02 EDF contains 69 channels including one stim channel; channels.tsv identifies the 58 EEG channels and distinguishes ten auxiliary channels that MNE otherwise labels EEG.
 
 ## Events
@@ -174,6 +175,15 @@ Full records, including signed/absolute shift, offset from loc, and pre/post slo
 | sub-04 | ses-01 | permutation_entropy_n5 | 26 | -1000.446000 | 2.3227589 | -0.13890229 | 0.0005567417 |
 | sub-04 | ses-01 | spectral_entropy_0_5_45 | 1310 | 283.554000 | 3.1205819 | 0.18676501 | -0.00057494459 |
 | sub-04 | ses-01 | top5_variance_fraction | 830 | -196.446000 | 2.6759159 | -0.0065531322 | 0.00044932524 |
+| sub-07 | ses-01 | ar5_prediction_error_v2 | 1314 | 332.458000 | -5.2236483 | 0.0051286713 | 5.0090817e-06 |
+| sub-07 | ses-01 | binding_composite | 1306 | 324.458000 | 3.0634212 | -0.82076025 | -0.00020128821 |
+| sub-07 | ses-01 | integrated_information_proxy | 446 | -535.542000 | -2.2480415 | -0.00096523424 | -0.0013210524 |
+| sub-07 | ses-01 | lempel_ziv | 446 | -535.542000 | -1.7677202 | -0.00016355799 | -0.0022780938 |
+| sub-07 | ses-01 | participation_ratio | 626 | -355.542000 | 1.9626812 | -0.0029509318 | 0.0039891697 |
+| sub-07 | ses-01 | partition_irreducibility | 918 | -63.542000 | 1.9477502 | -0.00027727156 | -1.5589688e-05 |
+| sub-07 | ses-01 | permutation_entropy_n5 | 766 | -215.542000 | -1.2164557 | -0.00043088935 | -0.0038342281 |
+| sub-07 | ses-01 | spectral_entropy_0_5_45 | 222 | -759.542000 | 1.8974127 | 0.0023925599 | -0.00017408497 |
+| sub-07 | ses-01 | top5_variance_fraction | 626 | -355.542000 | -2.0982794 | 0.0023749777 | -0.0036790108 |
 
 Per-window results: `test2_sharp_windows.csv`.
 
@@ -183,20 +193,20 @@ The group includes recordings with both loc and roc; sub-11 has neither. Positiv
 
 | Proxy | n | Mean offset (s) | Mean absolute offset (s) | Mean signed drop (z) | Mean absolute change (z) | Drop directions | Rise directions |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| binding_composite | 3 | -547.201 | 702.328 | 1.0988 | 3.0870 | 2 | 1 |
-| lempel_ziv | 3 | 347.466 | 609.096 | -0.5602 | 1.6832 | 1 | 2 |
-| permutation_entropy_n5 | 3 | 119.466 | 786.430 | -0.4427 | 2.3027 | 1 | 2 |
-| spectral_entropy_0_5_45 | 3 | 440.799 | 440.799 | 0.0153 | 2.0957 | 2 | 1 |
-| integrated_information_proxy | 3 | -135.201 | 138.328 | -1.9232 | 1.9232 | 0 | 3 |
+| binding_composite | 4 | -329.286 | 607.861 | 0.0583 | 3.0811 | 2 | 2 |
+| lempel_ziv | 4 | 126.714 | 590.708 | 0.0217 | 1.7044 | 2 | 2 |
+| permutation_entropy_n5 | 4 | 35.714 | 643.708 | -0.0279 | 2.0312 | 2 | 2 |
+| spectral_entropy_0_5_45 | 4 | 140.714 | 520.485 | -0.4628 | 2.0462 | 2 | 2 |
+| integrated_information_proxy | 4 | -235.286 | 237.632 | -0.8804 | 2.0044 | 1 | 3 |
 
 Paired comparison uses the composite binding series versus each complexity proxy. Effect size is Cohen's dz for paired binding-minus-complexity differences; p is two-sided Wilcoxon signed-rank.
 
 | Complexity proxy | n | Drop magnitude difference (binding − proxy) | Drop dz | Drop p | Absolute offset difference (s) | Offset dz | Offset p |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| lempel_ziv | 3 | 1.4038 | 1.0827 | 0.25 | 93.232 | 0.2001 | 1 |
-| permutation_entropy_n5 | 3 | 0.7843 | 0.8251 | 0.5 | -84.101 | -0.3984 | 1 |
-| spectral_entropy_0_5_45 | 3 | 0.9913 | 0.5261 | 0.5 | 261.529 | 0.6551 | 0.5 |
-| integrated_information_proxy | 3 | 1.1638 | 6.0931 | 0.25 | 564.000 | 1.9353 | 0.25 |
+| lempel_ziv | 4 | 1.3767 | 1.2988 | 0.125 | 17.153 | 0.0419 | 0.875 |
+| permutation_entropy_n5 | 4 | 1.0499 | 1.1163 | 0.25 | -35.847 | -0.1815 | 1 |
+| spectral_entropy_0_5_45 | 4 | 1.0349 | 0.6716 | 0.25 | 87.376 | 0.1832 | 0.875 |
+| integrated_information_proxy | 4 | 1.0767 | 4.6051 | 0.125 | 370.229 | 0.8141 | 0.25 |
 
 ## What would have counted against the hypothesis
 
