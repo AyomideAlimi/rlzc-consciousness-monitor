@@ -96,13 +96,13 @@ def usable_channels(raw, channels_path, quality_path=None):
         raise ValueError(f"{channels_path}: EEG channels absent from EDF: {sorted(missing)}")
     raw.pick(eeg_names)
     raw.load_data()
-    before = raw.get_data()
+    before = raw._data
     raw_means = before.mean(axis=1)
     raw_variances = before.var(axis=1)
     selected_line, line_scores = line_frequency(before, raw.info["sfreq"])
     raw.notch_filter(freqs=[selected_line], picks=eeg_names, verbose="ERROR")
     raw.filter(l_freq=0.5, h_freq=None, picks=eeg_names, verbose="ERROR")
-    conditioned = raw.get_data()
+    conditioned = raw._data
     conditioned -= conditioned.mean(axis=1, keepdims=True)
     variances = conditioned.var(axis=1)
     median_variance = float(np.median(variances))
@@ -353,7 +353,8 @@ def process_recording(dataset_root, output_root, subject, paths, gate_only=False
         if not path.is_file():
             raise FileNotFoundError(path)
     events = load_events(events_path, TARGET_SFREQ)
-    raw = mne.io.read_raw_edf(edf, preload=False, verbose="ERROR")
+    preload_path = dataset_root / ".analysis_preload.dat"
+    raw = mne.io.read_raw_edf(edf, preload=str(preload_path), verbose="ERROR")
     raw, channel_names, usable, gate = usable_channels(
         raw,
         channels_path,
@@ -375,7 +376,7 @@ def process_recording(dataset_root, output_root, subject, paths, gate_only=False
     raw.pick(usable_names)
     raw.resample(TARGET_SFREQ, npad="auto", verbose="ERROR")
     raw.filter(l_freq=0.5, h_freq=45, picks=usable_names, verbose="ERROR")
-    eeg = raw.get_data()
+    eeg = raw._data
     eeg -= eeg.mean(axis=0, keepdims=True)
     if eeg.shape[0] < 2:
         raise ValueError(f"{edf}: fewer than two usable EEG channels for common-average reference")
