@@ -20,7 +20,6 @@ TARGET_SFREQ = 500
 LINE_CANDIDATES = (50, 60)
 METRICS = (
     "binding_composite",
-    "binding_composite",
     "participation_ratio",
     "top5_variance_fraction",
     "ar5_prediction_error_v2",
@@ -549,10 +548,7 @@ def create_report(dataset_root, output_root, completed_recordings):
         if any(row["trial_type"].lower() == "loc" for row in rows)
         and any(row["trial_type"].lower() == "roc" for row in rows)
     }
-    for metric in ("binding_composite",) + tuple(
-        name for name in METRICS if name not in ("binding_composite", "participation_ratio",
-            "top5_variance_fraction", "ar5_prediction_error_v2", "partition_irreducibility")
-    ):
+    for metric in METRICS:
         rows = [
             row for row in cp_rows
             if row["metric"] == metric and (row["subject"], row["session"]) in eligible
@@ -567,6 +563,7 @@ def create_report(dataset_root, output_root, completed_recordings):
             f"{drops.mean():.4f} | {np.abs(drops).mean():.4f} | {len(rows)-rises} | {rises} |"
         )
     paired_rows = []
+    paired_results = {}
     complexity_metrics = (
         "lempel_ziv",
         "permutation_entropy_n5",
@@ -589,6 +586,7 @@ def create_report(dataset_root, output_root, completed_recordings):
         complexity_offset = [abs(float(pair[1]["offset_from_loc_s"])) for pair in pairs]
         drop_stats = paired_stats(binding_drop, complexity_drop)
         offset_stats = paired_stats(binding_offset, complexity_offset)
+        paired_results[metric] = (drop_stats, offset_stats)
         paired_rows.append(
             f"| {metric} | {drop_stats['n']} | {drop_stats['mean_binding_minus_comparator']:.4f} | "
             f"{drop_stats['cohens_dz']:.4f} | {drop_stats['wilcoxon_p']:.6g} | "
@@ -603,10 +601,33 @@ def create_report(dataset_root, output_root, completed_recordings):
                 f"{row['subject']}/{row['session']}" for row in csv.DictReader(stream)
             )
     completed_text = ", ".join(sorted(completed)) or "None"
-    local_edfs = sorted(dataset_root.glob("sub-*/ses-*/eeg/*_eeg.edf"))
-    edf_inventory = [
-        f"- `{path.relative_to(output_root)}`" for path in local_edfs
+    binding_changes = [
+        row for row in cp_rows
+        if row["metric"] == "binding_composite"
+        and (row["subject"], row["session"]) in eligible
     ]
+    binding_rises = sum(row["direction"] == "rise" for row in binding_changes)
+    binding_drops = len(binding_changes) - binding_rises
+    binding_mean_drop = (
+        float(np.mean([float(row["drop_z"]) for row in binding_changes]))
+        if binding_changes
+        else float("nan")
+    )
+    binding_mean_absolute_offset = (
+        float(np.mean([abs(float(row["offset_from_loc_s"])) for row in binding_changes]))
+        if binding_changes
+        else float("nan")
+    )
+    drop_significant = [
+        metric for metric, (drop_stats, _) in paired_results.items()
+        if drop_stats["wilcoxon_p"] < 0.05
+    ]
+    offset_significant = [
+        metric for metric, (_, offset_stats) in paired_results.items()
+        if offset_stats["wilcoxon_p"] < 0.05
+    ]
+    local_edfs = sorted(dataset_root.glob("sub-*/ses-*/eeg/*_eeg.edf"))
+    edf_inventory = [f"- `{path.resolve()}`" for path in local_edfs]
     lines = [
         "# TEST2 sharp-transition test — ds004541",
         "",
@@ -617,7 +638,7 @@ def create_report(dataset_root, output_root, completed_recordings):
         "- Intended participant IDs: sub-02, sub-03, sub-04, sub-07, sub-08, sub-09, sub-10, sub-11.",
         "- Snapshot coverage is **not** two sessions for every participant: ses-01 exists for all eight, and ses-02 exists only for sub-11. The sub-11 events contain no loc or roc.",
         "- Completed recordings: " + completed_text + ".",
-        "- Sub-02 session-01 EDF path: `data/ds004541/sub-02/ses-01/eeg/sub-02_ses-01_task-anesthesia_eeg.edf` (HTTP 200; 295,411,352 bytes).",
+        "- Sub-02 session-01 EDF path: `/workspaces/rlzc-consciousness-monitor/data/ds004541/sub-02/ses-01/eeg/sub-02_ses-01_task-anesthesia_eeg.edf` (HTTP 200; 295,411,352 bytes).",
         "- Local EDF paths:",
         *(edf_inventory or ["  - No EDF files downloaded yet."]),
         "- The sub-02 EDF contains 69 channels including one stim channel; channels.tsv identifies the 58 EEG channels and distinguishes ten auxiliary channels that MNE otherwise labels EEG.",
@@ -683,9 +704,18 @@ def create_report(dataset_root, output_root, completed_recordings):
         "",
         "Paired comparison uses the composite binding series versus each complexity proxy. Effect size is Cohen's dz for paired binding-minus-complexity differences; p is two-sided Wilcoxon signed-rank.",
         "",
-        "| Complexity proxy | n | Drop magnitude difference (binding − proxy) | Drop dz | Drop p | Absolute offset difference (s) | Offset dz | Offset p |",
+        "| Complexity proxy | n | Absolute change magnitude difference (binding − proxy, z) | Change dz | Change p | Absolute offset difference (s) | Offset dz | Offset p |",
         "|---|---:|---:|---:|---:|---:|---:|---:|",
         *(paired_rows or ["| Pending | — | — | — | — | — | — | — |"]),
+        "",
+        (
+            f"Interpretation: the composite binding series changed downward in {binding_drops}/{len(binding_changes)} "
+            f"eligible recordings (mean signed drop {binding_mean_drop:.3f} z); its mean absolute offset was "
+            f"{binding_mean_absolute_offset:.1f} s. "
+            f"Paired absolute-change magnitude was significant only versus "
+            f"{', '.join(drop_significant) if drop_significant else 'none'}; paired absolute-offset differences were significant versus "
+            f"{', '.join(offset_significant) if offset_significant else 'none'} (uncorrected two-sided Wilcoxon tests, n up to 7)."
+        ),
         "",
         "## What would have counted against the hypothesis",
         "",

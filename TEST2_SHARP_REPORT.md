@@ -7,17 +7,17 @@
 - Intended participant IDs: sub-02, sub-03, sub-04, sub-07, sub-08, sub-09, sub-10, sub-11.
 - Snapshot coverage is **not** two sessions for every participant: ses-01 exists for all eight, and ses-02 exists only for sub-11. The sub-11 events contain no loc or roc.
 - Completed recordings: sub-02/ses-01, sub-03/ses-01, sub-04/ses-01, sub-07/ses-01, sub-08/ses-01, sub-09/ses-01, sub-10/ses-01, sub-11/ses-01, sub-11/ses-02.
-- Sub-02 session-01 EDF path: `data/ds004541/sub-02/ses-01/eeg/sub-02_ses-01_task-anesthesia_eeg.edf` (HTTP 200; 295,411,352 bytes).
+- Sub-02 session-01 EDF path: `/workspaces/rlzc-consciousness-monitor/data/ds004541/sub-02/ses-01/eeg/sub-02_ses-01_task-anesthesia_eeg.edf` (HTTP 200; 295,411,352 bytes).
 - Local EDF paths:
-- `data/ds004541/sub-02/ses-01/eeg/sub-02_ses-01_task-anesthesia_eeg.edf`
-- `data/ds004541/sub-03/ses-01/eeg/sub-03_ses-01_task-anesthesia_eeg.edf`
-- `data/ds004541/sub-04/ses-01/eeg/sub-04_ses-01_task-anesthesia_eeg.edf`
-- `data/ds004541/sub-07/ses-01/eeg/sub-07_ses-01_task-anesthesia_eeg.edf`
-- `data/ds004541/sub-08/ses-01/eeg/sub-08_ses-01_task-anesthesia_eeg.edf`
-- `data/ds004541/sub-09/ses-01/eeg/sub-09_ses-01_task-anesthesia_eeg.edf`
-- `data/ds004541/sub-10/ses-01/eeg/sub-10_ses-01_task-anesthesia_eeg.edf`
-- `data/ds004541/sub-11/ses-01/eeg/sub-11_ses-01_task-anesthesia_eeg.edf`
-- `data/ds004541/sub-11/ses-02/eeg/sub-11_ses-02_task-anesthesia_eeg.edf`
+- `/workspaces/rlzc-consciousness-monitor/data/ds004541/sub-02/ses-01/eeg/sub-02_ses-01_task-anesthesia_eeg.edf`
+- `/workspaces/rlzc-consciousness-monitor/data/ds004541/sub-03/ses-01/eeg/sub-03_ses-01_task-anesthesia_eeg.edf`
+- `/workspaces/rlzc-consciousness-monitor/data/ds004541/sub-04/ses-01/eeg/sub-04_ses-01_task-anesthesia_eeg.edf`
+- `/workspaces/rlzc-consciousness-monitor/data/ds004541/sub-07/ses-01/eeg/sub-07_ses-01_task-anesthesia_eeg.edf`
+- `/workspaces/rlzc-consciousness-monitor/data/ds004541/sub-08/ses-01/eeg/sub-08_ses-01_task-anesthesia_eeg.edf`
+- `/workspaces/rlzc-consciousness-monitor/data/ds004541/sub-09/ses-01/eeg/sub-09_ses-01_task-anesthesia_eeg.edf`
+- `/workspaces/rlzc-consciousness-monitor/data/ds004541/sub-10/ses-01/eeg/sub-10_ses-01_task-anesthesia_eeg.edf`
+- `/workspaces/rlzc-consciousness-monitor/data/ds004541/sub-11/ses-01/eeg/sub-11_ses-01_task-anesthesia_eeg.edf`
+- `/workspaces/rlzc-consciousness-monitor/data/ds004541/sub-11/ses-02/eeg/sub-11_ses-02_task-anesthesia_eeg.edf`
 - The sub-02 EDF contains 69 channels including one stim channel; channels.tsv identifies the 58 EEG channels and distinguishes ten auxiliary channels that MNE otherwise labels EEG.
 
 ## Events
@@ -244,6 +244,10 @@ The group includes recordings with both loc and roc; sub-11 has neither. Positiv
 | Proxy | n | Mean offset (s) | Mean absolute offset (s) | Mean signed drop (z) | Mean absolute change (z) | Drop directions | Rise directions |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | binding_composite | 7 | 114.480 | 708.121 | -0.0092 | 2.6738 | 3 | 4 |
+| participation_ratio | 7 | 21.337 | 399.186 | 0.3710 | 2.1955 | 4 | 3 |
+| top5_variance_fraction | 7 | 110.480 | 330.890 | -0.9385 | 2.1141 | 2 | 5 |
+| ar5_prediction_error_v2 | 7 | 3.052 | 804.416 | 0.2509 | 4.4842 | 3 | 4 |
+| partition_irreducibility | 7 | -216.377 | 334.571 | -0.4871 | 1.7857 | 2 | 5 |
 | lempel_ziv | 7 | 204.194 | 860.900 | -0.2694 | 1.8299 | 3 | 4 |
 | permutation_entropy_n5 | 7 | 75.623 | 454.766 | 0.8115 | 1.9881 | 5 | 2 |
 | spectral_entropy_0_5_45 | 7 | 209.337 | 811.058 | -1.0067 | 2.4663 | 3 | 4 |
@@ -251,12 +255,14 @@ The group includes recordings with both loc and roc; sub-11 has neither. Positiv
 
 Paired comparison uses the composite binding series versus each complexity proxy. Effect size is Cohen's dz for paired binding-minus-complexity differences; p is two-sided Wilcoxon signed-rank.
 
-| Complexity proxy | n | Drop magnitude difference (binding − proxy) | Drop dz | Drop p | Absolute offset difference (s) | Offset dz | Offset p |
+| Complexity proxy | n | Absolute change magnitude difference (binding − proxy, z) | Change dz | Change p | Absolute offset difference (s) | Offset dz | Offset p |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | lempel_ziv | 7 | 0.8439 | 0.7329 | 0.15625 | -152.779 | -0.3673 | 0.21875 |
 | permutation_entropy_n5 | 7 | 0.6857 | 0.6851 | 0.15625 | 253.355 | 0.2958 | 1 |
 | spectral_entropy_0_5_45 | 7 | 0.2075 | 0.1283 | 0.8125 | -102.937 | -0.2196 | 0.578125 |
 | integrated_information_proxy | 7 | 0.9188 | 2.2964 | 0.015625 | 425.261 | 0.4429 | 0.375 |
+
+Interpretation: the composite binding series changed downward in 3/7 eligible recordings (mean signed drop -0.009 z); its mean absolute offset was 708.1 s. Paired absolute-change magnitude was significant only versus integrated_information_proxy; paired absolute-offset differences were significant versus none (uncorrected two-sided Wilcoxon tests, n up to 7).
 
 ## What would have counted against the hypothesis
 
