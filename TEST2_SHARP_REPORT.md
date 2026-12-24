@@ -6,7 +6,7 @@
 - Metadata was cloned from `https://github.com/OpenNeuroDatasets/ds004541.git`; EDF data are stored locally under `data/ds004541/` (ignored by Git).
 - Intended participant IDs: sub-02, sub-03, sub-04, sub-07, sub-08, sub-09, sub-10, sub-11.
 - Snapshot coverage is **not** two sessions for every participant: ses-01 exists for all eight, and ses-02 exists only for sub-11. The sub-11 events contain no loc or roc.
-- Completed recordings: sub-02/ses-01, sub-03/ses-01, sub-04/ses-01, sub-07/ses-01, sub-08/ses-01, sub-09/ses-01.
+- Completed recordings: sub-02/ses-01, sub-03/ses-01, sub-04/ses-01, sub-07/ses-01, sub-08/ses-01, sub-09/ses-01, sub-10/ses-01.
 - Sub-02 session-01 EDF path: `data/ds004541/sub-02/ses-01/eeg/sub-02_ses-01_task-anesthesia_eeg.edf` (HTTP 200; 295,411,352 bytes).
 - Local EDF paths:
 - `data/ds004541/sub-02/ses-01/eeg/sub-02_ses-01_task-anesthesia_eeg.edf`
@@ -15,6 +15,7 @@
 - `data/ds004541/sub-07/ses-01/eeg/sub-07_ses-01_task-anesthesia_eeg.edf`
 - `data/ds004541/sub-08/ses-01/eeg/sub-08_ses-01_task-anesthesia_eeg.edf`
 - `data/ds004541/sub-09/ses-01/eeg/sub-09_ses-01_task-anesthesia_eeg.edf`
+- `data/ds004541/sub-10/ses-01/eeg/sub-10_ses-01_task-anesthesia_eeg.edf`
 - The sub-02 EDF contains 69 channels including one stim channel; channels.tsv identifies the 58 EEG channels and distinguishes ten auxiliary channels that MNE otherwise labels EEG.
 
 ## Events
@@ -204,6 +205,15 @@ Full records, including signed/absolute shift, offset from loc, and pre/post slo
 | sub-09 | ses-01 | permutation_entropy_n5 | 1382 | 388.552000 | -1.5987711 | 0.0028862291 | 0.00013706474 |
 | sub-09 | ses-01 | spectral_entropy_0_5_45 | 46 | -947.448000 | 2.003383 | 0.0088072854 | 0.0014292259 |
 | sub-09 | ses-01 | top5_variance_fraction | 774 | -219.448000 | 1.8084684 | -0.0026267435 | -0.0013654329 |
+| sub-10 | ses-01 | ar5_prediction_error_v2 | 3038 | 2276.987000 | 3.8715593 | 0.0001001283 | -0.65008929 |
+| sub-10 | ses-01 | binding_composite | 3038 | 2276.987000 | -3.0474427 | -0.00016528523 | 0.14435574 |
+| sub-10 | ses-01 | integrated_information_proxy | 738 | -23.013000 | 1.7336074 | 0.00012707809 | 0.00073151763 |
+| sub-10 | ses-01 | lempel_ziv | 3054 | 2292.987000 | 1.7837672 | -0.00049374927 | -4.0981895e-05 |
+| sub-10 | ses-01 | participation_ratio | 762 | 0.987000 | -2.3984735 | -0.0048743749 | 9.514403e-05 |
+| sub-10 | ses-01 | partition_irreducibility | 794 | 32.987000 | 1.9151041 | 0.0011295362 | 7.3754633e-05 |
+| sub-10 | ses-01 | permutation_entropy_n5 | 650 | -111.013000 | -1.8525636 | 0.00085390949 | 0.00034493358 |
+| sub-10 | ses-01 | spectral_entropy_0_5_45 | 3010 | 2248.987000 | 5.1339961 | -0.15359576 | 0.094018607 |
+| sub-10 | ses-01 | top5_variance_fraction | 790 | 28.987000 | 2.098561 | 0.00052390324 | -1.820544e-05 |
 
 Per-window results: `test2_sharp_windows.csv`.
 
@@ -213,20 +223,20 @@ The group includes recordings with both loc and roc; sub-11 has neither. Positiv
 
 | Proxy | n | Mean offset (s) | Mean absolute offset (s) | Mean signed drop (z) | Mean absolute change (z) | Drop directions | Rise directions |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| binding_composite | 6 | -245.938 | 446.643 | -0.5186 | 2.6115 | 2 | 4 |
-| lempel_ziv | 6 | -143.938 | 622.219 | -0.0170 | 1.8375 | 3 | 3 |
-| permutation_entropy_n5 | 6 | 106.729 | 512.058 | 0.6380 | 2.0107 | 4 | 2 |
-| spectral_entropy_0_5_45 | 6 | -130.604 | 571.403 | -0.3188 | 2.0217 | 3 | 3 |
-| integrated_information_proxy | 6 | -324.604 | 326.168 | -1.0092 | 1.7586 | 1 | 5 |
+| binding_composite | 7 | 114.480 | 708.121 | -0.0092 | 2.6738 | 3 | 4 |
+| lempel_ziv | 7 | 204.194 | 860.900 | -0.2694 | 1.8299 | 3 | 4 |
+| permutation_entropy_n5 | 7 | 75.623 | 454.766 | 0.8115 | 1.9881 | 5 | 2 |
+| spectral_entropy_0_5_45 | 7 | 209.337 | 811.058 | -1.0067 | 2.4663 | 3 | 4 |
+| integrated_information_proxy | 7 | -281.520 | 282.860 | -1.1127 | 1.7550 | 1 | 6 |
 
 Paired comparison uses the composite binding series versus each complexity proxy. Effect size is Cohen's dz for paired binding-minus-complexity differences; p is two-sided Wilcoxon signed-rank.
 
 | Complexity proxy | n | Drop magnitude difference (binding − proxy) | Drop dz | Drop p | Absolute offset difference (s) | Offset dz | Offset p |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| lempel_ziv | 6 | 0.7740 | 0.6217 | 0.3125 | -175.576 | -0.3894 | 0.3125 |
-| permutation_entropy_n5 | 6 | 0.6008 | 0.5624 | 0.3125 | -65.415 | -0.3982 | 0.625 |
-| spectral_entropy_0_5_45 | 6 | 0.5898 | 0.4267 | 0.4375 | -124.760 | -0.2448 | 0.5625 |
-| integrated_information_proxy | 6 | 0.8529 | 2.1618 | 0.03125 | 120.475 | 0.2110 | 0.6875 |
+| lempel_ziv | 7 | 0.8439 | 0.7329 | 0.15625 | -152.779 | -0.3673 | 0.21875 |
+| permutation_entropy_n5 | 7 | 0.6857 | 0.6851 | 0.15625 | 253.355 | 0.2958 | 1 |
+| spectral_entropy_0_5_45 | 7 | 0.2075 | 0.1283 | 0.8125 | -102.937 | -0.2196 | 0.578125 |
+| integrated_information_proxy | 7 | 0.9188 | 2.2964 | 0.015625 | 425.261 | 0.4429 | 0.375 |
 
 ## What would have counted against the hypothesis
 
