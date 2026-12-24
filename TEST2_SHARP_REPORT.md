@@ -1,0 +1,168 @@
+# TEST2 sharp-transition test — ds004541
+
+## Acquisition and coverage
+
+- Dataset: OpenNeuro ds004541, snapshot 1.0.0, dataset DOI `10.18112/openneuro.ds004541.v1.0.0`, CC0.
+- Metadata was cloned from `https://github.com/OpenNeuroDatasets/ds004541.git`; EDF data are stored locally under `data/ds004541/` (ignored by Git).
+- Intended participant IDs: sub-02, sub-03, sub-04, sub-07, sub-08, sub-09, sub-10, sub-11.
+- Snapshot coverage is **not** two sessions for every participant: ses-01 exists for all eight, and ses-02 exists only for sub-11. The sub-11 events contain no loc or roc.
+- Completed recordings: sub-02/ses-01.
+- Sub-02 session-01 EDF path: `data/ds004541/sub-02/ses-01/eeg/sub-02_ses-01_task-anesthesia_eeg.edf` (HTTP 200; 295,411,352 bytes).
+- Local EDF paths:
+- `data/ds004541/sub-02/ses-01/eeg/sub-02_ses-01_task-anesthesia_eeg.edf`
+- The sub-02 EDF contains 69 channels including one stim channel; channels.tsv identifies the 58 EEG channels and distinguishes ten auxiliary channels that MNE otherwise labels EEG.
+
+## Events
+
+Unique trial_type values across all available EEG event files: `baseline`, `end`, `loc`, `motor`, `other`, `roc`, `start`, `tetanic/1`, `tetanic/2`, `verbal/soft`, `verbal/strong`.
+
+Onsets are seconds from recording start; samples are the literal event-table values. `loc` and `roc` matching is case-insensitive.
+
+| Subject | Session | loc onset / sample | roc onset / sample | roc - loc (s) | Both? |
+|---|---|---:|---:|---:|:---:|
+| sub-02 | ses-01 | 895.848000 / 895848 | 1970.693000 / 1970693 | 1074.845 | yes |
+| sub-03 | ses-01 | 897.309000 / 897309 | 1456.794000 / 1456794 | 559.485 | yes |
+| sub-04 | ses-01 | 1026.446000 / 1026446 | 4773.877000 / 4773877 | 3747.431 | yes |
+| sub-07 | ses-01 | 981.542000 / 981542 | 2594.025000 / 2594025 | 1612.483 | yes |
+| sub-08 | ses-01 | 785.033000 / 785033 | 2085.152000 / 2085152 | 1300.119 | yes |
+| sub-09 | ses-01 | 993.448000 / 993448 | 1366.690000 / 1366690 | 373.242 | yes |
+| sub-10 | ses-01 | 761.013000 / 761013 | 3103.811000 / 3103811 | 2342.798 | yes |
+| sub-11 | ses-01 | — | — | — | no |
+| sub-11 | ses-02 | — | — | — | no |
+
+### All event rows
+
+| Subject | Session | trial_type | onset (s) | sample | duration (s) | value |
+|---|---|---|---:|---:|---:|---:|
+| sub-02 | ses-01 | baseline | 82.188000 | 82188 | 0.0 | 1 |
+| sub-02 | ses-01 | start | 385.205000 | 385205 | 0.0 | 6 |
+| sub-02 | ses-01 | verbal/soft | 496.477000 | 496477 | 0.0 | 9 |
+| sub-02 | ses-01 | verbal/strong | 625.635000 | 625635 | 0.0 | 10 |
+| sub-02 | ses-01 | motor | 745.356000 | 745356 | 0.0 | 4 |
+| sub-02 | ses-01 | tetanic/1 | 885.848000 | 885848 | 0.0 | 7 |
+| sub-02 | ses-01 | loc | 895.848000 | 895848 | 0.0 | 3 |
+| sub-02 | ses-01 | end | 948.420000 | 948420 | 0.0 | 2 |
+| sub-02 | ses-01 | tetanic/2 | 1068.999000 | 1068999 | 0.0 | 8 |
+| sub-02 | ses-01 | roc | 1970.693000 | 1970693 | 0.0 | 5 |
+| sub-03 | ses-01 | baseline | 54.862000 | 54862 | 0.0 | 1 |
+| sub-03 | ses-01 | start | 764.146000 | 764146 | 0.0 | 5 |
+| sub-03 | ses-01 | verbal/soft | 887.309000 | 887309 | 0.0 | 7 |
+| sub-03 | ses-01 | loc | 897.309000 | 897309 | 0.0 | 3 |
+| sub-03 | ses-01 | tetanic/1 | 1024.709000 | 1024709 | 0.0 | 6 |
+| sub-03 | ses-01 | end | 1072.701000 | 1072701 | 0.0 | 2 |
+| sub-03 | ses-01 | roc | 1456.794000 | 1456794 | 0.0 | 4 |
+| sub-04 | ses-01 | start | 611.308000 | 611308 | 0.0 | 6 |
+| sub-04 | ses-01 | verbal/soft | 770.155000 | 770155 | 0.0 | 9 |
+| sub-04 | ses-01 | verbal/strong | 894.737000 | 894737 | 0.0 | 10 |
+| sub-04 | ses-01 | motor | 1015.098000 | 1015098 | 0.0 | 3 |
+| sub-04 | ses-01 | loc | 1026.446000 | 1026446 | 0.0 | 2 |
+| sub-04 | ses-01 | tetanic/1 | 1140.460000 | 1140460 | 0.0 | 7 |
+| sub-04 | ses-01 | tetanic/2 | 1295.617000 | 1295617 | 0.0 | 8 |
+| sub-04 | ses-01 | other | 1302.471000 | 1302471 | 0.0 | 4 |
+| sub-04 | ses-01 | end | 2293.889000 | 2293889 | 0.0 | 1 |
+| sub-04 | ses-01 | roc | 4773.877000 | 4773877 | 0.0 | 5 |
+| sub-07 | ses-01 | start | 603.355000 | 603355 | 0.0 | 5 |
+| sub-07 | ses-01 | verbal/soft | 739.999000 | 739999 | 0.0 | 8 |
+| sub-07 | ses-01 | verbal/strong | 856.926000 | 856926 | 0.0 | 9 |
+| sub-07 | ses-01 | motor | 977.534000 | 977534 | 0.0 | 3 |
+| sub-07 | ses-01 | loc | 981.542000 | 981542 | 0.0 | 2 |
+| sub-07 | ses-01 | tetanic/1 | 1097.582000 | 1097582 | 0.0 | 6 |
+| sub-07 | ses-01 | tetanic/2 | 1213.394000 | 1213394 | 0.0 | 7 |
+| sub-07 | ses-01 | end | 1260.245000 | 1260245 | 0.0 | 1 |
+| sub-07 | ses-01 | roc | 2594.025000 | 2594025 | 0.0 | 4 |
+| sub-08 | ses-01 | start | 526.022000 | 526022 | 0.0 | 5 |
+| sub-08 | ses-01 | verbal/soft | 655.269000 | 655269 | 0.0 | 7 |
+| sub-08 | ses-01 | verbal/strong | 768.957000 | 768957 | 0.0 | 8 |
+| sub-08 | ses-01 | loc | 785.033000 | 785033 | 0.0 | 2 |
+| sub-08 | ses-01 | end | 824.233000 | 824233 | 0.0 | 1 |
+| sub-08 | ses-01 | motor | 901.033000 | 901033 | 0.0 | 3 |
+| sub-08 | ses-01 | tetanic/1 | 1070.128000 | 1070128 | 0.0 | 6 |
+| sub-08 | ses-01 | roc | 2085.152000 | 2085152 | 0.0 | 4 |
+| sub-09 | ses-01 | verbal/soft | 498.302000 | 498302 | 0.0 | 7 |
+| sub-09 | ses-01 | start | 502.297000 | 502297 | 0.0 | 5 |
+| sub-09 | ses-01 | verbal/soft | 624.633000 | 624633 | 0.0 | 7 |
+| sub-09 | ses-01 | verbal/strong | 744.072000 | 744072 | 0.0 | 8 |
+| sub-09 | ses-01 | motor | 862.780000 | 862780 | 0.0 | 3 |
+| sub-09 | ses-01 | tetanic/1 | 985.179000 | 985179 | 0.0 | 6 |
+| sub-09 | ses-01 | loc | 993.448000 | 993448 | 0.0 | 2 |
+| sub-09 | ses-01 | end | 1031.148000 | 1031148 | 0.0 | 1 |
+| sub-09 | ses-01 | roc | 1366.690000 | 1366690 | 0.0 | 4 |
+| sub-10 | ses-01 | baseline | 10.815000 | 10815 | 0.0 | 1 |
+| sub-10 | ses-01 | start | 509.992000 | 509992 | 0.0 | 6 |
+| sub-10 | ses-01 | verbal/soft | 630.067000 | 630067 | 0.0 | 8 |
+| sub-10 | ses-01 | verbal/strong | 753.706000 | 753706 | 0.0 | 9 |
+| sub-10 | ses-01 | loc | 761.013000 | 761013 | 0.0 | 3 |
+| sub-10 | ses-01 | motor | 872.821000 | 872821 | 0.0 | 4 |
+| sub-10 | ses-01 | tetanic/1 | 996.707000 | 996707 | 0.0 | 7 |
+| sub-10 | ses-01 | end | 1169.916000 | 1169916 | 0.0 | 2 |
+| sub-10 | ses-01 | roc | 3103.811000 | 3103811 | 0.0 | 5 |
+| sub-11 | ses-01 | other | 237.682000 | 237682 | 0.0 | 2 |
+| sub-11 | ses-01 | start | 436.309000 | 436309 | 0.0 | 3 |
+| sub-11 | ses-01 | verbal/soft | 528.575000 | 528575 | 0.0 | 5 |
+| sub-11 | ses-01 | verbal/strong | 653.370000 | 653370 | 0.0 | 6 |
+| sub-11 | ses-01 | verbal/strong | 778.432000 | 778432 | 0.0 | 6 |
+| sub-11 | ses-01 | motor | 780.705000 | 780705 | 0.0 | 1 |
+| sub-11 | ses-01 | tetanic/1 | 942.288000 | 942288 | 0.0 | 4 |
+| sub-11 | ses-01 | tetanic/1 | 949.956000 | 949956 | 0.0 | 4 |
+| sub-11 | ses-02 | baseline | 52.531000 | 52531 | 0.0 | 1 |
+| sub-11 | ses-02 | other | 237.682000 | 237682 | 0.0 | 3 |
+| sub-11 | ses-02 | start | 436.309000 | 436309 | 0.0 | 4 |
+| sub-11 | ses-02 | verbal/soft | 528.575000 | 528575 | 0.0 | 6 |
+| sub-11 | ses-02 | verbal/strong | 653.370000 | 653370 | 0.0 | 7 |
+| sub-11 | ses-02 | verbal/strong | 778.432000 | 778432 | 0.0 | 7 |
+| sub-11 | ses-02 | motor | 780.705000 | 780705 | 0.0 | 2 |
+| sub-11 | ses-02 | tetanic/1 | 942.288000 | 942288 | 0.0 | 5 |
+| sub-11 | ses-02 | tetanic/1 | 949.956000 | 949956 | 0.0 | 5 |
+
+Participants with both loc and roc: sub-02, sub-03, sub-04, sub-07, sub-08, sub-09, and sub-10 (7/8 participants).
+The complete event-table extraction is also in `test2_sharp_events.csv`.
+
+## Channel-quality gate
+
+MNE EDF load: 1000 Hz, 2,139,600 samples (2,139.600 s). The channels.tsv EEG list (58 channels) was used; auxiliary channels were excluded.
+PowerLineFrequency is `n/a` in the sidecar. Welch power in the first 60 s showed a 50 Hz peak-to-local-background ratio of 43.3513 versus 1.26449 at 60 Hz; the 50 Hz notch was selected.
+Conditioning order: notch at 50 Hz, high-pass 0.5 Hz, then per-channel demean. Unusable rule: flat if variance <= max(1e-24 V², 1e-12 × median variance), or variance > 10 × the median.
+For sub-02 ses-01: conditioned median variance 3.63932211141e-06 V²; 0 flat and 16 above 10× median; **42/58 usable (gate PASS)**.
+channels.tsv marks 9 EEG channels good and 49 bad; the statistical gate is independent of those labels. The complete raw offset/variance and conditioned variance for each channel are in `test2_sharp_channel_quality_sub02.csv`.
+Under the variance rule, all 9 channels.tsv-good channels pass, 33 of the 49 channels.tsv-bad channels pass, and the other 16 flagged-bad channels are excluded.
+
+## Preprocessing and proxy parameters
+
+- Resample to 500 Hz; notch at the stronger of the 50/60 Hz lines (estimated from the first 60 s); high-pass 0.5 Hz; then analysis band-pass 0.5–45 Hz.
+- Common-average reference across channels passing the variance gate. EDF trigger and non-EEG auxiliary channels excluded.
+- Non-overlapping 4 s windows; incomplete trailing samples omitted. Baseline is first 120 s. Transition is within ±30 s of loc or roc; pre is before loc; post is after roc; windows between those transition bands are `between`; recordings without loc are `unanchored`.
+- Delay embedding: m=10, tau=10 samples at 500 Hz; participation ratio and top-five variance fraction from the pooled 10-lag covariance spectrum.
+- AR(5): one-step prediction error with pooled channel-wise 5-lag least-squares coefficients, reported in V².
+- Partition irreducibility: Gaussian log-determinant total correlation across odd-numbered left and even-numbered right electrodes; midline `z` channels excluded from the split.
+- Binding composite: within-recording z-scores averaged across participation ratio, top-five variance fraction, negative AR(5) error, and partition irreducibility; higher values are defined as stronger binding.
+- Complexity: Lempel–Ziv 78 phrase count normalized by log2(window samples)/window samples on median-binarized ensemble activity; permutation entropy m=5/tau=1 averaged across channels and normalized by log2(5!); Welch spectral entropy on 0.5–45 Hz.
+- Integrated-information proxy: coarse two-signal Gaussian Φ approximation from mean standardized left/right hemisphere signals, with nonnegative clipping.
+- Change points: PELT with L2 cost, minimum segment length 5 windows, jump 1, penalty 3 ln(number of windows). The reported point is the PELT boundary with the largest adjacent-segment standardized mean shift. Shift is post minus pre in within-recording SD units; slopes are standardized units/second.
+
+## Per-recording sharp-change results
+
+Full records, including signed/absolute shift, offset from loc, and pre/post slopes: `test2_sharp_change_points.csv`.
+
+| Subject | Session | Proxy | CP time (s) | Offset from loc (s) | Post − pre (z) | Pre slope (z/s) | Post slope (z/s) |
+|---|---|---|---:|---:|---:|---:|---:|
+| Pending | — | — | — | — | — | — | — |
+
+Per-window results: `test2_sharp_windows.csv`.
+
+## Group summary
+
+The group includes recordings with both loc and roc; sub-11 has neither. Positive drop_z means the standardized post-change mean is lower than the pre-change mean. Offsets are signed CP time minus loc; absolute offset is proximity.
+
+| Proxy | n | Mean offset (s) | Mean absolute offset (s) | Mean signed drop (z) | Mean absolute change (z) | Drop directions | Rise directions |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Pending | — | — | — | — | — | — | — |
+
+Paired comparison uses the composite binding series versus each complexity proxy. Effect size is Cohen's dz for paired binding-minus-complexity differences; p is two-sided Wilcoxon signed-rank.
+
+| Complexity proxy | n | Drop magnitude difference (binding − proxy) | Drop dz | Drop p | Absolute offset difference (s) | Offset dz | Offset p |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Pending | — | — | — | — | — | — | — |
+
+## What would have counted against the hypothesis
+
+Evidence against the prediction would include binding change points no closer to loc than the complexity change points; binding changes smaller in absolute standardized magnitude; no consistent binding drop or a rise; complexity proxies changing earlier/closer/more sharply; or paired effects near zero/opposite the predicted direction. PELT identifies statistical mean shifts, not causal transition times.
