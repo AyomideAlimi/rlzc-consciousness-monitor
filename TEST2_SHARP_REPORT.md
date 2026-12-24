@@ -145,7 +145,15 @@ Full records, including signed/absolute shift, offset from loc, and pre/post slo
 
 | Subject | Session | Proxy | CP time (s) | Offset from loc (s) | Post − pre (z) | Pre slope (z/s) | Post slope (z/s) |
 |---|---|---|---:|---:|---:|---:|---:|
-| Pending | — | — | — | — | — | — | — |
+| sub-02 | ses-01 | ar5_prediction_error_v2 | 54 | -841.848000 | -5.2980006 | 0.71203581 | 3.1391838e-05 |
+| sub-02 | ses-01 | binding_composite | 22 | -873.848000 | -4.2572123 | -0.070592413 | -0.22398635 |
+| sub-02 | ses-01 | integrated_information_proxy | 738 | -157.848000 | 2.9055618 | 0.00074365391 | 0.017556487 |
+| sub-02 | ses-01 | lempel_ziv | 1798 | 902.152000 | -1.68449 | 0.00087871317 | -0.0031058952 |
+| sub-02 | ses-01 | participation_ratio | 1798 | 902.152000 | -1.773757 | -0.0006655903 | -0.00028406939 |
+| sub-02 | ses-01 | partition_irreducibility | 90 | -805.848000 | -1.8809319 | -0.010935622 | 0.0012164504 |
+| sub-02 | ses-01 | permutation_entropy_n5 | 2094 | 1198.152000 | -2.7900182 | -0.00062473364 | -0.030004195 |
+| sub-02 | ses-01 | spectral_entropy_0_5_45 | 1798 | 902.152000 | -1.6980864 | -0.00027251555 | 0.00084712237 |
+| sub-02 | ses-01 | top5_variance_fraction | 1798 | 902.152000 | 1.8404663 | 0.00014084558 | 0.0013552596 |
 
 Per-window results: `test2_sharp_windows.csv`.
 
@@ -155,13 +163,20 @@ The group includes recordings with both loc and roc; sub-11 has neither. Positiv
 
 | Proxy | n | Mean offset (s) | Mean absolute offset (s) | Mean signed drop (z) | Mean absolute change (z) | Drop directions | Rise directions |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Pending | — | — | — | — | — | — | — |
+| binding_composite | 1 | -873.848 | 873.848 | 4.2572 | 4.2572 | 1 | 0 |
+| lempel_ziv | 1 | 902.152 | 902.152 | 1.6845 | 1.6845 | 1 | 0 |
+| permutation_entropy_n5 | 1 | 1198.152 | 1198.152 | 2.7900 | 2.7900 | 1 | 0 |
+| spectral_entropy_0_5_45 | 1 | 902.152 | 902.152 | 1.6981 | 1.6981 | 1 | 0 |
+| integrated_information_proxy | 1 | -157.848 | 157.848 | -2.9056 | 2.9056 | 0 | 1 |
 
 Paired comparison uses the composite binding series versus each complexity proxy. Effect size is Cohen's dz for paired binding-minus-complexity differences; p is two-sided Wilcoxon signed-rank.
 
 | Complexity proxy | n | Drop magnitude difference (binding − proxy) | Drop dz | Drop p | Absolute offset difference (s) | Offset dz | Offset p |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Pending | — | — | — | — | — | — | — |
+| lempel_ziv | 1 | 2.5727 | nan | 1 | -28.304 | nan | 1 |
+| permutation_entropy_n5 | 1 | 1.4672 | nan | 1 | -324.304 | nan | 1 |
+| spectral_entropy_0_5_45 | 1 | 2.5591 | nan | 1 | -28.304 | nan | 1 |
+| integrated_information_proxy | 1 | 1.3517 | nan | 1 | 716.000 | nan | 1 |
 
 ## What would have counted against the hypothesis
 
