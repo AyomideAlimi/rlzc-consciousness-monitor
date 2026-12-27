@@ -38,6 +38,7 @@ All native and standardized contrasts, direction, baseline comparison, gate coun
 | sub-02 | 42 / 58 | 0 | 16 |
 | sub-03 | 40 / 58 | 0 | 18 |
 | sub-04 | 39 / 58 | 0 | 19 |
+| sub-07 | 41 / 58 | 0 | 17 |
 
 | Subject | W (s) | Proxy | LOC pre−post native | LOC standardized | LOC direction | ROC post−pre native | ROC standardized | ROC direction |
 |---|---:|---|---:|---:|---|---:|---:|---|
@@ -95,6 +96,24 @@ All native and standardized contrasts, direction, baseline comparison, gate coun
 | sub-04 | 120 | permutation_entropy | 0.01482893 | 0.7955 | positive | -0.01055937 | -0.5664 | negative |
 | sub-04 | 120 | spectral_entropy | -0.09712005 | -0.869 | negative | -0.07440992 | -0.6658 | negative |
 | sub-04 | 120 | integrated_information_proxy | -0.09271189 | -0.2536 | negative | 0.1249774 | 0.3418 | positive |
+| sub-07 | 30 | participation_ratio | -1.483012 | -0.8668 | negative | 0.06401412 | 0.03742 | positive |
+| sub-07 | 30 | top5_variance | 0.05502956 | 0.7121 | positive | -0.007135482 | -0.09233 | negative |
+| sub-07 | 30 | ar5_prediction_error | 8.95716e-18 | 0.06508 | positive | -9.350994e-18 | -0.06794 | negative |
+| sub-07 | 30 | binding_score | 2.633828 | 1.703 | positive | -0.415961 | -0.269 | negative |
+| sub-07 | 30 | binding_composite | 0.2956531 | 1.451 | positive | -0.06481812 | -0.3182 | negative |
+| sub-07 | 30 | lempel_ziv | -0.06031181 | -0.3565 | negative | 0.07441068 | 0.4399 | positive |
+| sub-07 | 30 | permutation_entropy | -0.005278314 | -0.2194 | negative | -0.001227836 | -0.05105 | negative |
+| sub-07 | 30 | spectral_entropy | -0.03997523 | -0.3153 | negative | 0.03796624 | 0.2994 | positive |
+| sub-07 | 30 | integrated_information_proxy | 0.317348 | 0.6935 | positive | 0.1856014 | 0.4056 | positive |
+| sub-07 | 120 | participation_ratio | 0.8709658 | 0.5091 | positive | 0.04116994 | 0.02406 | positive |
+| sub-07 | 120 | top5_variance | -0.02975394 | -0.385 | negative | -0.003574946 | -0.04626 | negative |
+| sub-07 | 120 | ar5_prediction_error | -2.034254e-17 | -0.1478 | negative | -7.806338e-17 | -0.5672 | negative |
+| sub-07 | 120 | binding_score | -1.147419 | -0.7421 | negative | -0.5804011 | -0.3754 | negative |
+| sub-07 | 120 | binding_composite | -0.1160292 | -0.5696 | negative | -0.07225367 | -0.3547 | negative |
+| sub-07 | 120 | lempel_ziv | 0.05117366 | 0.3025 | positive | 0.002193157 | 0.01297 | positive |
+| sub-07 | 120 | permutation_entropy | 0.01819229 | 0.7563 | positive | -0.002580776 | -0.1073 | negative |
+| sub-07 | 120 | spectral_entropy | 0.01900852 | 0.1499 | positive | -0.001901516 | -0.015 | negative |
+| sub-07 | 120 | integrated_information_proxy | 0.2927245 | 0.6397 | positive | 0.1684243 | 0.3681 | positive |
 
 ## Group one-sample tests
 
@@ -102,47 +121,47 @@ All native and standardized contrasts, direction, baseline comparison, gate coun
 
 | W (s) | Proxy | n | Mean standardized contrast | SD | t | p | Positive / negative |
 |---:|---|---:|---:|---:|---:|---:|---:|
-| 30 | participation_ratio | 3 | -0.03413 | 1.523 | -0.0388 | 0.9726 | +2 / -1 |
-| 30 | top5_variance | 3 | 0.02516 | 1.433 | 0.0304 | 0.9785 | +2 / -1 |
-| 30 | ar5_prediction_error | 3 | 0.9642 | 0.7295 | 2.289 | 0.1493 | +3 / -0 |
-| 30 | binding_score | 3 | 0.4663 | 1.012 | 0.7982 | 0.5085 | +2 / -1 |
-| 30 | binding_composite | 3 | 0.2043 | 0.9512 | 0.372 | 0.7456 | +2 / -1 |
-| 30 | lempel_ziv | 3 | -0.0976 | 0.6524 | -0.2591 | 0.8198 | +1 / -2 |
-| 30 | permutation_entropy | 3 | 0.5502 | 0.5272 | 1.808 | 0.2124 | +3 / -0 |
-| 30 | spectral_entropy | 3 | -0.2914 | 0.9465 | -0.5333 | 0.6472 | +1 / -2 |
-| 30 | integrated_information_proxy | 3 | -0.7698 | 1.218 | -1.095 | 0.3879 | +1 / -2 |
-| 120 | participation_ratio | 3 | -0.35 | 1.034 | -0.5864 | 0.6169 | +1 / -2 |
-| 120 | top5_variance | 3 | 0.3373 | 1.141 | 0.5121 | 0.6596 | +2 / -1 |
-| 120 | ar5_prediction_error | 3 | 0.2798 | 0.3446 | 1.407 | 0.2948 | +2 / -1 |
-| 120 | binding_score | 3 | -0.01728 | 0.4978 | -0.06013 | 0.9575 | +2 / -1 |
-| 120 | binding_composite | 3 | -0.07464 | 0.6964 | -0.1856 | 0.8699 | +2 / -1 |
-| 120 | lempel_ziv | 3 | -0.4129 | 0.9381 | -0.7623 | 0.5255 | +2 / -1 |
-| 120 | permutation_entropy | 3 | 0.5293 | 1.218 | 0.7526 | 0.5302 | +2 / -1 |
-| 120 | spectral_entropy | 3 | -0.6538 | 0.6685 | -1.694 | 0.2324 | +1 / -2 |
-| 120 | integrated_information_proxy | 3 | -0.4876 | 1.494 | -0.5654 | 0.6288 | +1 / -2 |
+| 30 | participation_ratio | 4 | -0.2423 | 1.312 | -0.3695 | 0.7363 | +2 / -2 |
+| 30 | top5_variance | 4 | 0.1969 | 1.22 | 0.3229 | 0.768 | +3 / -1 |
+| 30 | ar5_prediction_error | 4 | 0.7394 | 0.7463 | 1.982 | 0.1418 | +4 / -0 |
+| 30 | binding_score | 4 | 0.7755 | 1.032 | 1.503 | 0.2299 | +3 / -1 |
+| 30 | binding_composite | 4 | 0.516 | 0.996 | 1.036 | 0.3763 | +3 / -1 |
+| 30 | lempel_ziv | 4 | -0.1623 | 0.5482 | -0.5922 | 0.5954 | +1 / -3 |
+| 30 | permutation_entropy | 4 | 0.3578 | 0.5774 | 1.239 | 0.3034 | +3 / -1 |
+| 30 | spectral_entropy | 4 | -0.2974 | 0.7729 | -0.7695 | 0.4976 | +1 / -3 |
+| 30 | integrated_information_proxy | 4 | -0.404 | 1.235 | -0.6544 | 0.5595 | +2 / -2 |
+| 120 | participation_ratio | 4 | -0.1353 | 0.9471 | -0.2856 | 0.7938 | +2 / -2 |
+| 120 | top5_variance | 4 | 0.1567 | 0.9991 | 0.3137 | 0.7743 | +2 / -2 |
+| 120 | ar5_prediction_error | 4 | 0.1729 | 0.3534 | 0.9786 | 0.3999 | +2 / -2 |
+| 120 | binding_score | 4 | -0.1985 | 0.5446 | -0.7289 | 0.5188 | +2 / -2 |
+| 120 | binding_composite | 4 | -0.1984 | 0.6202 | -0.6397 | 0.5678 | +2 / -2 |
+| 120 | lempel_ziv | 4 | -0.234 | 0.8454 | -0.5537 | 0.6184 | +3 / -1 |
+| 120 | permutation_entropy | 4 | 0.5861 | 1.001 | 1.171 | 0.3262 | +3 / -1 |
+| 120 | spectral_entropy | 4 | -0.4529 | 0.6778 | -1.336 | 0.2738 | +2 / -2 |
+| 120 | integrated_information_proxy | 4 | -0.2058 | 1.344 | -0.3063 | 0.7794 | +2 / -2 |
 
 ### ROC recovery (post−pre)
 
 | W (s) | Proxy | n | Mean standardized contrast | SD | t | p | Positive / negative |
 |---:|---|---:|---:|---:|---:|---:|---:|
-| 30 | participation_ratio | 3 | 0.1821 | 0.5348 | 0.5896 | 0.6152 | +2 / -1 |
-| 30 | top5_variance | 3 | -0.1489 | 0.3663 | -0.7039 | 0.5544 | +1 / -2 |
-| 30 | ar5_prediction_error | 3 | -0.1306 | 0.6128 | -0.3691 | 0.7475 | +2 / -1 |
-| 30 | binding_score | 3 | 0.02221 | 0.3533 | 0.1089 | 0.9232 | +1 / -2 |
-| 30 | binding_composite | 3 | 0.1086 | 0.2546 | 0.7389 | 0.5369 | +2 / -1 |
-| 30 | lempel_ziv | 3 | 0.1073 | 0.4355 | 0.4268 | 0.7111 | +1 / -2 |
-| 30 | permutation_entropy | 3 | 0.02486 | 0.6363 | 0.06768 | 0.9522 | +1 / -2 |
-| 30 | spectral_entropy | 3 | -0.08793 | 0.2332 | -0.6531 | 0.5807 | +2 / -1 |
-| 30 | integrated_information_proxy | 3 | 0.3776 | 0.3767 | 1.736 | 0.2247 | +3 / -0 |
-| 120 | participation_ratio | 3 | 0.3717 | 0.7829 | 0.8224 | 0.4973 | +1 / -2 |
-| 120 | top5_variance | 3 | -0.3298 | 1.098 | -0.5201 | 0.6548 | +2 / -1 |
-| 120 | ar5_prediction_error | 3 | -0.6234 | 1.34 | -0.806 | 0.5048 | +1 / -2 |
-| 120 | binding_score | 3 | -0.2711 | 0.2809 | -1.671 | 0.2366 | +0 / -3 |
-| 120 | binding_composite | 3 | 0.08618 | 1.032 | 0.1447 | 0.8982 | +2 / -1 |
-| 120 | lempel_ziv | 3 | 0.2483 | 0.9484 | 0.4535 | 0.6947 | +1 / -2 |
-| 120 | permutation_entropy | 3 | -0.01474 | 1.184 | -0.02156 | 0.9848 | +1 / -2 |
-| 120 | spectral_entropy | 3 | 0.3283 | 1.109 | 0.513 | 0.659 | +2 / -1 |
-| 120 | integrated_information_proxy | 3 | 0.1981 | 0.2 | 1.715 | 0.2284 | +2 / -1 |
+| 30 | participation_ratio | 4 | 0.1459 | 0.4426 | 0.6592 | 0.5568 | +3 / -1 |
+| 30 | top5_variance | 4 | -0.1347 | 0.3004 | -0.897 | 0.4358 | +1 / -3 |
+| 30 | ar5_prediction_error | 4 | -0.1149 | 0.5013 | -0.4584 | 0.6778 | +2 / -2 |
+| 30 | binding_score | 4 | -0.0506 | 0.3231 | -0.3132 | 0.7746 | +1 / -3 |
+| 30 | binding_composite | 4 | 0.001921 | 0.2979 | 0.0129 | 0.9905 | +2 / -2 |
+| 30 | lempel_ziv | 4 | 0.1904 | 0.3925 | 0.9704 | 0.4034 | +2 / -2 |
+| 30 | permutation_entropy | 4 | 0.005886 | 0.5209 | 0.0226 | 0.9834 | +1 / -3 |
+| 30 | spectral_entropy | 4 | 0.008913 | 0.2716 | 0.06563 | 0.9518 | +3 / -1 |
+| 30 | integrated_information_proxy | 4 | 0.3846 | 0.3079 | 2.498 | 0.08786 | +4 / -0 |
+| 120 | participation_ratio | 4 | 0.2848 | 0.6624 | 0.8599 | 0.4531 | +2 / -2 |
+| 120 | top5_variance | 4 | -0.2589 | 0.9079 | -0.5704 | 0.6084 | +2 / -2 |
+| 120 | ar5_prediction_error | 4 | -0.6093 | 1.094 | -1.114 | 0.3466 | +1 / -3 |
+| 120 | binding_score | 4 | -0.2971 | 0.2352 | -2.526 | 0.0857 | +0 / -4 |
+| 120 | binding_composite | 4 | -0.02403 | 0.8707 | -0.0552 | 0.9594 | +2 / -2 |
+| 120 | lempel_ziv | 4 | 0.1895 | 0.7833 | 0.4838 | 0.6617 | +2 / -2 |
+| 120 | permutation_entropy | 4 | -0.03788 | 0.9681 | -0.07826 | 0.9425 | +1 / -3 |
+| 120 | spectral_entropy | 4 | 0.2425 | 0.9214 | 0.5264 | 0.635 | +2 / -2 |
+| 120 | integrated_information_proxy | 4 | 0.2406 | 0.1841 | 2.613 | 0.07945 | +3 / -1 |
 
 ## Paired binding-versus-complexity comparisons
 
@@ -150,45 +169,45 @@ Positive mean difference means the absolute binding-composite contrast is larger
 
 | Contrast | W (s) | Complexity proxy | n | Mean abs difference | dz | t | p |
 |---|---:|---|---:|---:|---:|---:|---:|
-| LOC drop | 30 | lempel_ziv | 3 | 0.2383 | 1.624 | 2.813 | 0.1066 |
-| LOC drop | 30 | permutation_entropy | 3 | 0.1802 | 0.4337 | 0.7512 | 0.5309 |
-| LOC drop | 30 | spectral_entropy | 3 | 0.07979 | 0.3108 | 0.5383 | 0.6443 |
-| LOC drop | 30 | integrated_information_proxy | 3 | -0.3323 | -0.4166 | -0.7215 | 0.5455 |
-| ROC recovery | 30 | lempel_ziv | 3 | -0.06812 | -0.2314 | -0.4008 | 0.7273 |
-| ROC recovery | 30 | permutation_entropy | 3 | -0.2503 | -0.8009 | -1.387 | 0.2997 |
-| ROC recovery | 30 | spectral_entropy | 3 | 0.07726 | 0.7026 | 1.217 | 0.3477 |
-| ROC recovery | 30 | integrated_information_proxy | 3 | -0.1501 | -0.4887 | -0.8464 | 0.4865 |
-| LOC drop | 120 | lempel_ziv | 3 | -0.07017 | -0.07504 | -0.13 | 0.9085 |
-| LOC drop | 120 | permutation_entropy | 3 | -0.5521 | -3.803 | -6.587 | 0.02228 |
-| LOC drop | 120 | spectral_entropy | 3 | -0.2072 | -0.2395 | -0.4149 | 0.7185 |
-| LOC drop | 120 | integrated_information_proxy | 3 | -0.5607 | -0.9003 | -1.559 | 0.2593 |
-| ROC recovery | 120 | lempel_ziv | 3 | 0.05622 | 0.07868 | 0.1363 | 0.9041 |
-| ROC recovery | 120 | permutation_entropy | 3 | -0.2083 | -0.2986 | -0.5172 | 0.6566 |
-| ROC recovery | 120 | spectral_entropy | 3 | -0.06932 | -0.1295 | -0.2244 | 0.8433 |
-| ROC recovery | 120 | integrated_information_proxy | 3 | 0.4846 | 0.7738 | 1.34 | 0.3121 |
+| LOC drop | 30 | lempel_ziv | 4 | 0.4524 | 1.017 | 2.035 | 0.1347 |
+| LOC drop | 30 | permutation_entropy | 4 | 0.4431 | 0.7081 | 1.416 | 0.2517 |
+| LOC drop | 30 | spectral_entropy | 4 | 0.3438 | 0.6052 | 1.21 | 0.3128 |
+| LOC drop | 30 | integrated_information_proxy | 4 | -0.05977 | -0.07038 | -0.1408 | 0.897 |
+| ROC recovery | 30 | lempel_ziv | 4 | -0.08152 | -0.3371 | -0.6742 | 0.5485 |
+| ROC recovery | 30 | permutation_entropy | 4 | -0.1209 | -0.3328 | -0.6656 | 0.5533 |
+| ROC recovery | 30 | spectral_entropy | 4 | 0.06263 | 0.6632 | 1.326 | 0.2766 |
+| ROC recovery | 30 | integrated_information_proxy | 4 | -0.1344 | -0.5319 | -1.064 | 0.3655 |
+| LOC drop | 120 | lempel_ziv | 4 | 0.01413 | 0.01807 | 0.03614 | 0.9734 |
+| LOC drop | 120 | permutation_entropy | 4 | -0.4608 | -2.116 | -4.232 | 0.02414 |
+| LOC drop | 120 | spectral_entropy | 4 | -0.05051 | -0.06536 | -0.1307 | 0.9043 |
+| LOC drop | 120 | integrated_information_proxy | 4 | -0.438 | -0.7759 | -1.552 | 0.2185 |
+| ROC recovery | 120 | lempel_ziv | 4 | 0.1276 | 0.2125 | 0.4249 | 0.6995 |
+| ROC recovery | 120 | permutation_entropy | 4 | -0.0944 | -0.1539 | -0.3077 | 0.7784 |
+| ROC recovery | 120 | spectral_entropy | 4 | 0.03293 | 0.06826 | 0.1365 | 0.9001 |
+| ROC recovery | 120 | integrated_information_proxy | 4 | 0.3601 | 0.6332 | 1.266 | 0.2948 |
 
 ## Sharpness: LOC slope change and 30 s / 120 s ratio
 
 | Measure | Proxy | n | Mean | SD | t | p | Direction count |
 |---|---|---:|---:|---:|---:|---:|---:|
-| standardized_abs_slope_change | participation_ratio | 3 | 1.636 | 1.091 | 2.597 | 0.1218 | +3 / -0 |
-| standardized_abs_slope_change | top5_variance | 3 | 1.821 | 1.498 | 2.106 | 0.1698 | +3 / -0 |
-| standardized_abs_slope_change | ar5_prediction_error | 3 | 0.4006 | 0.2407 | 2.882 | 0.1022 | +3 / -0 |
-| standardized_abs_slope_change | binding_score | 3 | 2.134 | 2.291 | 1.614 | 0.248 | +3 / -0 |
-| standardized_abs_slope_change | binding_composite | 3 | 1.685 | 1.662 | 1.755 | 0.2213 | +3 / -0 |
-| standardized_abs_slope_change | lempel_ziv | 3 | 1.907 | 1.602 | 2.062 | 0.1753 | +3 / -0 |
-| standardized_abs_slope_change | permutation_entropy | 3 | 1.757 | 1.364 | 2.231 | 0.1554 | +3 / -0 |
-| standardized_abs_slope_change | spectral_entropy | 3 | 1.766 | 1.388 | 2.204 | 0.1584 | +3 / -0 |
-| standardized_abs_slope_change | integrated_information_proxy | 3 | 1.705 | 1.355 | 2.179 | 0.1612 | +3 / -0 |
-| native_LOC_drop_30s_over_120s | participation_ratio | 3 | 12.45 | 19.13 | 1.127 | 0.3768 | +2 / -1 |
-| native_LOC_drop_30s_over_120s | top5_variance | 3 | 3.083 | 3.672 | 1.454 | 0.2831 | +3 / -0 |
-| native_LOC_drop_30s_over_120s | ar5_prediction_error | 3 | -4.167 | 9.816 | -0.7353 | 0.5387 | +2 / -1 |
-| native_LOC_drop_30s_over_120s | binding_score | 3 | 2.764 | 1.583 | 3.026 | 0.09408 | +3 / -0 |
-| native_LOC_drop_30s_over_120s | binding_composite | 3 | 1.845 | 1.716 | 1.863 | 0.2036 | +3 / -0 |
-| native_LOC_drop_30s_over_120s | lempel_ziv | 3 | -7.376 | 15.23 | -0.839 | 0.4898 | +2 / -1 |
-| native_LOC_drop_30s_over_120s | permutation_entropy | 3 | 0.4577 | 0.4106 | 1.931 | 0.1933 | +2 / -1 |
-| native_LOC_drop_30s_over_120s | spectral_entropy | 3 | 2.407 | 2.877 | 1.449 | 0.2844 | +3 / -0 |
-| native_LOC_drop_30s_over_120s | integrated_information_proxy | 3 | 1.475 | 1.311 | 1.949 | 0.1907 | +3 / -0 |
+| standardized_abs_slope_change | participation_ratio | 4 | 1.89 | 1.026 | 3.685 | 0.03463 | +4 / -0 |
+| standardized_abs_slope_change | top5_variance | 4 | 1.903 | 1.234 | 3.084 | 0.05395 | +4 / -0 |
+| standardized_abs_slope_change | ar5_prediction_error | 4 | 0.3088 | 0.2689 | 2.297 | 0.1053 | +4 / -0 |
+| standardized_abs_slope_change | binding_score | 4 | 2.175 | 1.872 | 2.324 | 0.1027 | +4 / -0 |
+| standardized_abs_slope_change | binding_composite | 4 | 1.61 | 1.366 | 2.359 | 0.09953 | +4 / -0 |
+| standardized_abs_slope_change | lempel_ziv | 4 | 1.499 | 1.542 | 1.945 | 0.147 | +4 / -0 |
+| standardized_abs_slope_change | permutation_entropy | 4 | 1.597 | 1.159 | 2.757 | 0.07034 | +4 / -0 |
+| standardized_abs_slope_change | spectral_entropy | 4 | 1.595 | 1.184 | 2.694 | 0.07414 | +4 / -0 |
+| standardized_abs_slope_change | integrated_information_proxy | 4 | 1.459 | 1.211 | 2.41 | 0.09502 | +4 / -0 |
+| native_LOC_drop_30s_over_120s | participation_ratio | 4 | 8.909 | 17.15 | 1.039 | 0.3752 | +2 / -2 |
+| native_LOC_drop_30s_over_120s | top5_variance | 4 | 1.85 | 3.882 | 0.953 | 0.4109 | +3 / -1 |
+| native_LOC_drop_30s_over_120s | ar5_prediction_error | 4 | -3.235 | 8.229 | -0.7864 | 0.489 | +2 / -2 |
+| native_LOC_drop_30s_over_120s | binding_score | 4 | 1.499 | 2.841 | 1.056 | 0.3686 | +3 / -1 |
+| native_LOC_drop_30s_over_120s | binding_composite | 4 | 0.7466 | 2.605 | 0.5732 | 0.6066 | +3 / -1 |
+| native_LOC_drop_30s_over_120s | lempel_ziv | 4 | -5.827 | 12.81 | -0.9094 | 0.4302 | +2 / -2 |
+| native_LOC_drop_30s_over_120s | permutation_entropy | 4 | 0.2707 | 0.5022 | 1.078 | 0.3599 | +2 / -2 |
+| native_LOC_drop_30s_over_120s | spectral_entropy | 4 | 1.279 | 3.256 | 0.7858 | 0.4893 | +3 / -1 |
+| native_LOC_drop_30s_over_120s | integrated_information_proxy | 4 | 1.378 | 1.089 | 2.531 | 0.08534 | +4 / -0 |
 
 ### Per-subject 120 s slope sharpness
 
@@ -221,17 +240,26 @@ Positive mean difference means the absolute binding-composite contrast is larger
 | sub-04 | permutation_entropy | -0.00011299817 | 2.2967299e-05 | 0.7621 |
 | sub-04 | spectral_entropy | -0.00038063204 | -0.001684391 | 1.963 |
 | sub-04 | integrated_information_proxy | 0.0034848753 | -0.0020363334 | 2.09 |
+| sub-07 | participation_ratio | -0.054270324 | -0.014723277 | 2.653 |
+| sub-07 | top5_variance | 0.0020541515 | 0.00072896995 | 2.148 |
+| sub-07 | ar5_prediction_error | -1.4022173e-19 | 1.2034582e-18 | 0.03347 |
+| sub-07 | binding_score | 0.057572664 | 0.017858486 | 2.299 |
+| sub-07 | binding_composite | 0.0062996681 | 0.0024943165 | 1.387 |
+| sub-07 | lempel_ziv | -0.0023325162 | -0.0018683916 | 0.2744 |
+| sub-07 | permutation_entropy | -0.00037790775 | -0.00010711471 | 1.118 |
+| sub-07 | spectral_entropy | -0.0022474538 | -0.0009451147 | 1.081 |
+| sub-07 | integrated_information_proxy | -0.0017877981 | -0.004788895 | 0.7215 |
 
 | Sharpness paired comparison | n | Mean difference | dz | t | p |
 |---|---:|---:|---:|---:|---:|
-| lempel_ziv | 3 | -0.2225 | -0.257 | -0.4452 | 0.6997 |
-| permutation_entropy | 3 | -0.07207 | -0.2295 | -0.3975 | 0.7294 |
-| spectral_entropy | 3 | -0.08085 | -0.06161 | -0.1067 | 0.9248 |
-| integrated_information_proxy | 3 | -0.02033 | -0.01385 | -0.024 | 0.983 |
-| lempel_ziv | 3 | 9.221 | 0.5445 | 0.9431 | 0.4452 |
-| permutation_entropy | 3 | 1.387 | 0.9137 | 1.583 | 0.2543 |
-| spectral_entropy | 3 | -0.5621 | -0.1524 | -0.2639 | 0.8165 |
-| integrated_information_proxy | 3 | 0.3694 | 0.8005 | 1.386 | 0.2999 |
+| lempel_ziv | 4 | 0.1113 | 0.1144 | 0.2289 | 0.8337 |
+| permutation_entropy | 4 | 0.01326 | 0.04306 | 0.08611 | 0.9368 |
+| spectral_entropy | 4 | 0.01578 | 0.01449 | 0.02898 | 0.9787 |
+| integrated_information_proxy | 4 | 0.1512 | 0.1213 | 0.2426 | 0.824 |
+| lempel_ziv | 4 | 6.573 | 0.444 | 0.8879 | 0.44 |
+| permutation_entropy | 4 | 0.4759 | 0.2159 | 0.4318 | 0.695 |
+| spectral_entropy | 4 | -0.5328 | -0.1769 | -0.3538 | 0.7469 |
+| integrated_information_proxy | 4 | -0.631 | -0.3099 | -0.6198 | 0.5793 |
 
 ## Baseline comparison
 
@@ -291,6 +319,24 @@ Positive mean difference means the absolute binding-composite contrast is larger
 | sub-04 | 120 | permutation_entropy | 0.4621643 | 0.01557045 / 0.8352 | 0.03039938 / 1.631 |
 | sub-04 | 120 | spectral_entropy | 0.7312938 | 0.1093484 / 0.9784 | 0.01222838 / 0.1094 |
 | sub-04 | 120 | integrated_information_proxy | 0.09560073 | -0.5873054 / -1.606 | -0.6800173 / -1.86 |
+| sub-07 | 30 | participation_ratio | 2.052108 | -0.6297984 / -0.3681 | -2.11281 / -1.235 |
+| sub-07 | 30 | top5_variance | 0.9580517 | 0.07072618 / 0.9152 | 0.1257557 / 1.627 |
+| sub-07 | 30 | ar5_prediction_error | 1.757996e-15 | 1.639177e-15 / 11.91 | 1.648134e-15 / 11.98 |
+| sub-07 | 30 | binding_score | 10.2535 | -1.75894 / -1.138 | 0.8748885 / 0.5658 |
+| sub-07 | 30 | binding_composite | -0.001166995 | -0.1464254 / -0.7188 | 0.1492277 / 0.7325 |
+| sub-07 | 30 | lempel_ziv | 0.7257522 | -0.3669099 / -2.169 | -0.4272217 / -2.526 |
+| sub-07 | 30 | permutation_entropy | 0.4613222 | 0.0795278 / 3.306 | 0.07424949 / 3.087 |
+| sub-07 | 30 | spectral_entropy | 0.4843164 | -0.1686781 / -1.33 | -0.2086533 / -1.646 |
+| sub-07 | 30 | integrated_information_proxy | 0.08598411 | -1.425962 / -3.116 | -1.108614 / -2.423 |
+| sub-07 | 120 | participation_ratio | 2.052108 | -2.321453 / -1.357 | -1.450487 / -0.8478 |
+| sub-07 | 120 | top5_variance | 0.9580517 | 0.1234237 / 1.597 | 0.09366978 / 1.212 |
+| sub-07 | 120 | ar5_prediction_error | 1.757996e-15 | 1.63974e-15 / 11.91 | 1.619397e-15 / 11.77 |
+| sub-07 | 120 | binding_score | 10.2535 | 0.8251294 / 0.5336 | -0.3222895 / -0.2084 |
+| sub-07 | 120 | binding_composite | -0.001166995 | 0.1066278 / 0.5234 | -0.009401413 / -0.04615 |
+| sub-07 | 120 | lempel_ziv | 0.7257522 | -0.4024443 / -2.379 | -0.3512706 / -2.077 |
+| sub-07 | 120 | permutation_entropy | 0.4613222 | 0.06468627 / 2.689 | 0.08287856 / 3.446 |
+| sub-07 | 120 | spectral_entropy | 0.4843164 | -0.2036205 / -1.606 | -0.184612 / -1.456 |
+| sub-07 | 120 | integrated_information_proxy | 0.08598411 | -1.245226 / -2.721 | -0.9525015 / -2.082 |
 
 ### Per-subject native LOC-drop sharpness ratio
 
@@ -323,6 +369,15 @@ Positive mean difference means the absolute binding-composite contrast is larger
 | sub-04 | permutation_entropy | 0.01066246 | 0.01482893 | 0.719 |
 | sub-04 | spectral_entropy | -0.1477583 | -0.09712005 | 1.521 |
 | sub-04 | integrated_information_proxy | -0.2750552 | -0.09271189 | 2.967 |
+| sub-07 | participation_ratio | -1.483012 | 0.8709658 | -1.703 |
+| sub-07 | top5_variance | 0.05502956 | -0.02975394 | -1.849 |
+| sub-07 | ar5_prediction_error | 8.95716e-18 | -2.034254e-17 | -0.4403 |
+| sub-07 | binding_score | 2.633828 | -1.147419 | -2.295 |
+| sub-07 | binding_composite | 0.2956531 | -0.1160292 | -2.548 |
+| sub-07 | lempel_ziv | -0.06031181 | 0.05117366 | -1.179 |
+| sub-07 | permutation_entropy | -0.005278314 | 0.01819229 | -0.2901 |
+| sub-07 | spectral_entropy | -0.03997523 | 0.01900852 | -2.103 |
+| sub-07 | integrated_information_proxy | 0.317348 | 0.2927245 | 1.084 |
 
 ## Subject processing errors
 
