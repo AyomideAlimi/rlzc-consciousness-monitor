@@ -72,7 +72,7 @@ def write_csv(path, rows):
     fields = list(dict.fromkeys(field for row in rows for field in row))
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -773,6 +773,7 @@ def render_report(subject_rows, group_rows, failures):
         *event_table,
         "",
         "Subjects were read from the existing local `data/ds004541/` EDFs only; missing EDFs were skipped and not re-downloaded.",
+        "Sub-11 is unanchored: neither available session (ses-01 or ses-02) has a loc or roc event, so it is excluded from LOC/ROC group tests.",
         "No global or PELT change-point method was used.",
         "",
         "## Pre-specified windows and processing",
