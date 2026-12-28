@@ -2,7 +2,7 @@
 
 ## Status
 
-**Stopped before EEG analysis.** The Tononi metadata are publicly downloadable, but raw EEG could not be retrieved from the public download endpoints tested in this environment. No preprocessing, proxy computation, category comparison, classifier, figures, or replication was run. No DREAM EEG files were saved locally.
+**Tononi stopped before EEG analysis.** The Tononi metadata are publicly downloadable, but raw EEG could not be retrieved from the public download endpoints tested in this environment. No Tononi preprocessing, proxy computation, category comparison, classifier, figures, or replication was run.
 
 The analysis did not pass the raw-data availability gate. In particular, do not interpret this report as evidence for or against the binding–folding predictions.
 
@@ -61,8 +61,22 @@ These are the intended settings from the task, recorded here to distinguish the 
 - Treat Experience, No experience, and Experience without recall as distinct categories. Use subject-aware inference; a non-significant difference is not evidence that binding is preserved. No valid awake/unbound comparison is present in the metadata.
 - Falsifiers F1–F6 are **not evaluated**. In particular, F3 requires an awake comparison unavailable in the listed Tononi sample; F5’s motion interpretation also cannot be established from EEG variance alone.
 
+## Alternative EEG access check (Kumral Set 19)
+
+After Tononi's transfer failed, the public Kumral Set 19 record was checked as an alternative:
+
+- Record: [FreiData, DOI 10.60493/31mg4-mfq53](https://freidata.uni-freiburg.de/records/31mg4-mfq53), CC BY 4.0.
+- Archive: `https://freidata.uni-freiburg.de/api/records/31mg4-mfq53/files/Kumral%20et%20al.,%202023.zip/content`
+- The archive is 46,588,397,863 bytes. A full archive download was not attempted. The endpoint supports HTTP byte ranges (HTTP 206), so selected files can be fetched from the archive without storing the full 46.6 GB ZIP.
+- Successfully range-read and extracted one pilot EEG: `data/dream_kumral/Sub-004_task_sleep-awak004.edf` (70,945,024 bytes). MNE opened it successfully: 128 channels, 1000 Hz, 277 s.
+- Also saved `Records.csv` (66 awakenings, 19 subjects), `Reports.csv` (42 text reports), and `Records-README.txt` under `data/dream_kumral/`. These are local-only ignored data files, not committed to Git.
+- Records categories are 0 = no experience, 1 = experience without recall, 2 = experience; counts are 24, 0, and 42, respectively. Twelve subjects have both no-experience and experience cases. The reports metadata is not complete for all 66 records.
+- The dataset page says sleep segments were extracted up to immediately before awakening, with as much as one minute potentially cut due to 30-second sleep-scoring resolution. Exact awakening onset and the requested fixed 120-second ending 1.5 s before onset are not established in the current record metadata.
+
+The Aamodt evening and morning, and both Zhang–Wamsley Figshare records list EEG ZIP/EDF payloads, but a one-time range request to each largest payload returned HTTP 403. The public metadata records were accessible; EEG payload transfer was not verified there. Kumral is therefore the only additional DREAM subset with a confirmed EEG file accessible to this Codespace so far. The previously tested Tononi routes remain blocked as documented above.
+
 ## Results and outputs
 
-No values for any binding or complexity proxy were produced. No `dream_windows.csv`, `dream_group.csv`, or figures are claimed. No Aamodt, Zhang–Wamsley, or Kumral dataset was attempted because the specified Tononi acquisition gate failed and the task’s Tononi-specific instruction says to stop when raw data cannot be retrieved.
+No values for any binding or complexity proxy were produced. No `dream_windows.csv`, `dream_group.csv`, or figures are claimed. One Kumral EDF was acquired only to verify that the data payload is genuinely accessible; no EEG processing or outcome analysis was run.
 
-To resume, the archive or individual EDFs must be made accessible through a working public URL (or supplied locally). Then confirm the awakening timing and category-code mapping before preprocessing, freeze the label-blind invariance outputs, and proceed only after the channel gate.
+To resume with the accessible fallback, retrieve the needed Kumral EDFs selectively from the ranged ZIP and confirm report/awakening alignment before preprocessing; the entire archive need not be downloaded. Tononi can resume if its EEG becomes available through a working URL or local files. Record that the metadata labels were already viewed before any feature/invariance analysis.
