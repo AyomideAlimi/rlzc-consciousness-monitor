@@ -8,7 +8,9 @@ import tempfile
 import urllib.request
 import zipfile
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+from threading import Lock, local
 
 import mne
 import numpy as np
@@ -114,6 +116,58 @@ def read_csv_member(archive, suffix):
     name = next(name for name in archive.namelist() if name.endswith(suffix))
     with archive.open(name) as stream:
         return list(csv.DictReader(io.TextIOWrapper(stream, encoding="utf-8-sig")))
+
+
+_ARCHIVE_WORKER = local()
+_ARCHIVE_LOCK = Lock()
+_WORKER_ARCHIVES = []
+
+
+def initialize_archive_worker():
+    archive = zipfile.ZipFile(RemoteRange(ARCHIVE_URL, ARCHIVE_SIZE))
+    _ARCHIVE_WORKER.archive = archive
+    _ARCHIVE_WORKER.names = archive.namelist()
+    with _ARCHIVE_LOCK:
+        _WORKER_ARCHIVES.append(archive)
+
+
+def process_archive_record(number, record):
+    archive = _ARCHIVE_WORKER.archive
+    member = next(
+        (
+            name
+            for name in _ARCHIVE_WORKER.names
+            if name.endswith("/Data/PSG/" + record["Filename"])
+            or name.endswith("/Data/PSG/" + Path(record["Filename"]).name)
+        ),
+        None,
+    )
+    if member is None:
+        return number, record, [], None, f"{record['Filename']}: missing from archive"
+    temp_path = None
+    try:
+        with archive.open(member) as source, tempfile.NamedTemporaryFile(
+            prefix="kumral_", suffix=".edf", delete=False
+        ) as target:
+            temp_path = Path(target.name)
+            while True:
+                block = source.read(8 * 1024 * 1024)
+                if not block:
+                    break
+                target.write(block)
+        subject_rows, gate = analyze_record(temp_path, record)
+        return number, record, expand_long_rows(subject_rows), gate, None
+    except Exception as error:
+        return (
+            number,
+            record,
+            [],
+            None,
+            f"{record['Filename']}: {type(error).__name__}: {error}",
+        )
+    finally:
+        if temp_path:
+            temp_path.unlink(missing_ok=True)
 
 
 def anatomical_split(names):
@@ -568,43 +622,43 @@ def main():
         write_rows(WINDOWS_CSV, long_rows)
     elif WINDOWS_CSV.exists():
         WINDOWS_CSV.unlink()
-    remote = RemoteRange(ARCHIVE_URL, ARCHIVE_SIZE)
-    with zipfile.ZipFile(remote) as archive:
-        names = archive.namelist()
-        for number, record in enumerate(records, 1):
-            if record["Filename"] in completed_files:
-                print(
-                    f"{number}/{len(records)} {record['Filename']}: "
-                    "already complete; using saved checkpoint",
-                    flush=True,
-                )
-                continue
-            member = next(
-                (
-                    name
-                    for name in names
-                    if name.endswith("/Data/PSG/" + record["Filename"])
-                    or name.endswith("/Data/PSG/" + Path(record["Filename"]).name)
-                ),
-                None,
+    pending = []
+    for number, record in enumerate(records, 1):
+        if record["Filename"] in completed_files:
+            print(
+                f"{number}/{len(records)} {record['Filename']}: "
+                "already complete; using saved checkpoint",
+                flush=True,
             )
-            if member is None:
-                errors.append(f"{record['Filename']}: missing from archive")
-                continue
-            temp_path = None
-            try:
-                with archive.open(member) as source, tempfile.NamedTemporaryFile(
-                    prefix="kumral_", suffix=".edf", delete=False
-                ) as target:
-                    temp_path = Path(target.name)
-                    while True:
-                        block = source.read(8 * 1024 * 1024)
-                        if not block:
-                            break
-                        target.write(block)
-                subject_rows, gate = analyze_record(temp_path, record)
+        else:
+            pending.append((number, record))
+    try:
+        with ThreadPoolExecutor(
+            max_workers=2, initializer=initialize_archive_worker
+        ) as executor:
+            futures = {
+                executor.submit(process_archive_record, number, record): (
+                    number,
+                    record,
+                )
+                for number, record in pending
+            }
+            for future in as_completed(futures):
+                number, record = futures[future]
+                try:
+                    number, record, record_long_rows, gate, error = future.result()
+                except Exception as exception:
+                    errors.append(
+                        f"{record['Filename']}: {type(exception).__name__}: {exception}"
+                    )
+                    continue
+                if error:
+                    errors.append(error)
+                    print(f"{number}/{len(records)} {error}", flush=True)
+                    continue
+                if gate is None:
+                    continue
                 gates.append(gate)
-                record_long_rows = expand_long_rows(subject_rows)
                 long_rows.extend(record_long_rows)
                 append_rows(WINDOWS_CSV, record_long_rows)
                 if record_long_rows:
@@ -614,7 +668,7 @@ def main():
                 print(
                     f"{number}/{len(records)} {record['Filename']}: "
                     f"{gate['channels_usable']}/{gate['channels_total']} usable, "
-                    f"{len(subject_rows)} metric windows",
+                    f"{len(record_long_rows)} proxy rows",
                     flush=True,
                 )
                 if len(below_gate_subjects) > 2:
@@ -622,15 +676,13 @@ def main():
                         "Quality gate stop: more than two subjects had fewer than "
                         "32 usable channels"
                     )
+                    for other in futures:
+                        if other is not future:
+                            other.cancel()
                     break
-            except Exception as error:
-                errors.append(
-                    f"{record['Filename']}: {type(error).__name__}: {error}"
-                )
-                print(f"{record['Filename']}: ERROR {error}", flush=True)
-            finally:
-                if temp_path:
-                    temp_path.unlink(missing_ok=True)
+    finally:
+        for archive in _WORKER_ARCHIVES:
+            archive.close()
 
     group_rows = []
     for width in (PRIMARY_WINDOW_SECONDS, SECONDARY_WINDOW_SECONDS):
@@ -672,8 +724,8 @@ def main():
         "## Status and scope",
         "",
         "This analysis uses the accessible Kumral et al. 2023 DREAM Set 19 archive, not Tononi. "
-        "The full 46.6 GB archive was not stored locally; EDF members were fetched one at a time "
-        "using HTTP byte ranges and deleted after processing.",
+        "The full 46.6 GB archive was not stored locally; at most two EDF members were fetched "
+        "concurrently using HTTP byte ranges and deleted after processing.",
         "The category labels had been read during the access audit before this feature extraction. "
         "Therefore the processing was not fully label-blind; the features themselves were computed "
         "without selecting parameters by category.",
