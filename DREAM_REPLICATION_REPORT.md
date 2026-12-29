@@ -1,18 +1,18 @@
 # Aamodt and Zhang–Wamsley replication results
 
-## Coverage and scope
+## Coverage
 
-This replication-only analysis uses the records already processed in the Codespace. The Aamodt evening and morning cohorts completed; the Zhang–Wamsley run was interrupted after 209 of 308 records. No missing Zhang EDFs were analyzed.
+All replication records were processed: Aamodt evening 158/158; Aamodt morning 97/97; Zhang–Wamsley 308/308. The full Zhang cohort is now included; the earlier 209-record snapshot remains only as a historical intermediate CSV.
 
-| Cohort | Records analyzed / available | Subjects with eligible records | Subjects with both exact report categories | Main window |
+| Cohort | Records | Subjects with eligible records | Subjects with both exact report categories | Main window |
 |---|---:|---:|---:|---:|
 | aamodt_evening | 158/158 | 27 | 6 | 120 s |
 | aamodt_morning | 97/97 | 16 | 6 | 120 s |
-| zhang_wamsley | 209/308 | 19 | 17 | 30 s |
+| zhang_wamsley | 308/308 | 28 | 25 | 30 s |
 
 ## Paired report-category results
 
-Experience (report code 2) is compared with no experience (code 0) using equal-weight awakening averages and within-subject paired two-sided t-tests. Holm adjustment is applied separately within each cohort across its 14 proxy tests. Positive differences mean the proxy was higher for experience reports.
+Experience (report code 2) is compared with no experience (code 0), using equal-weight awakening averages and within-subject paired two-sided t-tests. Holm adjustment is applied separately within each cohort across its 14 proxy comparisons. Positive differences mean the proxy was higher for experience reports. For Zhang–Wamsley, recordings are about 73 s, so 30 s is the eligible window; they cannot satisfy the 120 s eligibility criterion.
 
 | Cohort | Proxy | Paired subjects | Difference (Exp−NoExp) | dz | p | Holm p |
 |---|---|---:|---:|---:|---:|---:|
@@ -44,28 +44,31 @@ Experience (report code 2) is compared with no experience (code 0) using equal-w
 | aamodt_morning | permutation_entropy_n5 | 6 | -0.002782 | -0.1815 | 0.6753 | 1 |
 | aamodt_morning | spectral_entropy_0_5_45 | 6 | 0.0003942 | 0.006087 | 0.9887 | 1 |
 | aamodt_morning | top5_variance_fraction | 6 | 0.000623 | 0.03061 | 0.9431 | 1 |
-| zhang_wamsley | ar5_prediction_error | 17 | 1.202e-08 | 0.2827 | 0.2608 | 1 |
-| zhang_wamsley | ar5_prediction_error_v2 | 17 | -1.235e-18 | -0.05746 | 0.8157 | 1 |
-| zhang_wamsley | artifact_window_variance_v2 | 17 | 2.602e-11 | 0.1354 | 0.5845 | 1 |
-| zhang_wamsley | global_pc1_variance | 17 | 0.01145 | 0.3213 | 0.2039 | 1 |
-| zhang_wamsley | global_synchrony | 17 | 0.01535 | 0.4852 | 0.06269 | 0.7523 |
-| zhang_wamsley | integrated_information_proxy | 17 | 0.05992 | 0.3978 | 0.1205 | 1 |
-| zhang_wamsley | lempel_ziv | 17 | 0.01299 | 0.2445 | 0.3285 | 1 |
-| zhang_wamsley | participation_ratio | 17 | 0.2754 | 0.4667 | 0.07231 | 0.7523 |
-| zhang_wamsley | partition_irreducibility | 17 | -1.145 | -0.3428 | 0.1767 | 1 |
-| zhang_wamsley | partition_irreducibility_anatomical | 17 | -0.9846 | -0.6453 | 0.01709 | 0.2222 |
-| zhang_wamsley | partition_irreducibility_odd_even | 17 | -1.145 | -0.3428 | 0.1767 | 1 |
-| zhang_wamsley | permutation_entropy_n5 | 17 | 0.006297 | 0.3699 | 0.1467 | 1 |
-| zhang_wamsley | spectral_entropy_0_5_45 | 17 | 0.02524 | 0.477 | 0.06679 | 0.7523 |
-| zhang_wamsley | top5_variance_fraction | 17 | -0.01603 | -0.6888 | 0.01182 | 0.1655 |
+| zhang_wamsley | ar5_prediction_error | 25 | 2.511e-08 | 0.4281 | 0.04267 | 0.384 |
+| zhang_wamsley | ar5_prediction_error_v2 | 25 | -4.23e-19 | -0.024 | 0.9055 | 1 |
+| zhang_wamsley | artifact_window_variance_v2 | 25 | 1.671e-11 | 0.1055 | 0.6027 | 1 |
+| zhang_wamsley | global_pc1_variance | 25 | 0.001345 | 0.03406 | 0.8662 | 1 |
+| zhang_wamsley | global_synchrony | 25 | 0.005983 | 0.1865 | 0.3603 | 1 |
+| zhang_wamsley | integrated_information_proxy | 25 | 0.02038 | 0.1419 | 0.4847 | 1 |
+| zhang_wamsley | lempel_ziv | 25 | 0.02685 | 0.3656 | 0.08001 | 0.5833 |
+| zhang_wamsley | participation_ratio | 25 | 0.4746 | 0.5969 | 0.00644 | 0.07728 |
+| zhang_wamsley | partition_irreducibility | 25 | -1.132 | -0.3751 | 0.07292 | 0.5833 |
+| zhang_wamsley | partition_irreducibility_anatomical | 25 | -0.9578 | -0.6419 | 0.003755 | 0.05257 |
+| zhang_wamsley | partition_irreducibility_odd_even | 25 | -1.132 | -0.3751 | 0.07292 | 0.5833 |
+| zhang_wamsley | permutation_entropy_n5 | 25 | 0.008384 | 0.4583 | 0.031 | 0.31 |
+| zhang_wamsley | spectral_entropy_0_5_45 | 25 | 0.03839 | 0.5725 | 0.008584 | 0.09443 |
+| zhang_wamsley | top5_variance_fraction | 25 | -0.02471 | -0.6101 | 0.005505 | 0.07157 |
 
-## What this says
+## Interpretation
 
-The Aamodt evening and morning results are based on complete cohorts but only six participants in each cohort have both exact report categories, so they are small paired replications. Zhang–Wamsley includes only 209 records from 19 subjects so far; it has 17 subjects with both report categories in the analyzed subset. Its recordings are about 73 seconds, so the 120-second window is ineligible; the table uses the eligible 30-second window instead.
+- aamodt_evening: 6 paired subjects; 0 of 14 proxy tests remain below .05 after Holm correction; smallest unadjusted p=0.2818.
+- aamodt_morning: 6 paired subjects; 0 of 14 proxy tests remain below .05 after Holm correction; smallest unadjusted p=0.1573.
+- zhang_wamsley: 25 paired subjects; 0 of 14 proxy tests remain below .05 after Holm correction; smallest unadjusted p=0.003755.
 
-Treat these results as exploratory: the labels were inspected before processing, records do not have a verified common awakening onset, and “no experience” is a report rather than ground truth absence. These cohorts test report-category associations; they do not establish the proposed sharp transition or directly measure IIT Phi.
+Aamodt has only six participants per session cohort with both exact report categories, limiting the strength of the paired replication. Zhang–Wamsley now has 25 paired subjects. Differences are report-associated EEG proxy results, not proof about whether experience was truly absent. The EDF-end alignment remains approximate, not a verified awakening onset; these are not sharp-transition timing tests and none of the proxies directly measures IIT Phi.
 
-## Files
+## Output files
 
-- `dream_replication_partial_group.csv`: cohort-wise paired results, including direction and Holm-adjusted p-values.
-- `dream_multi_windows.csv`: all saved per-window proxy rows.
+- `dream_replication_group.csv`: complete cohort-wise paired tests with effect sizes, directions, and Holm-adjusted p-values.
+- `dream_multi_windows.csv.gz`: compressed all-cohort per-window proxy rows; decompress with `gzip -dk dream_multi_windows.csv.gz`.
+- `dream_replication_partial_group.csv`: earlier 209-record Zhang intermediate snapshot, retained as historical output.
