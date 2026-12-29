@@ -1,0 +1,16 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Resume Kumral DREAM analysis",
+			"type": "shell",
+			"command": "python",
+			"args": [
+				"scripts/run_dream_kumral.py"
+			],
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}

@@ -77,23 +77,10 @@ The Aamodt evening and morning, and both Zhang–Wamsley Figshare records list E
 
 ## Kumral processing status
 
-The processing implementation is in `scripts/run_dream_kumral.py` (commit `0effd3c`). It was compiled and exercised on the locally stored `Sub-004_task_sleep-awak004.edf` pilot. The quality gate retained 125/128 channels, and the proxy pipeline produced 104 metric-window rows across references, window lengths, and widths. This validates execution on that file only; it is not a group result.
+The initial whole-record implementation was compiled and tested on the locally stored `Sub-004_task_sleep-awak004.edf` pilot (125/128 channels retained). A first archive run completed two records but was terminated by the execution environment with exit status 143 while processing a multi-gigabyte EDF. Those two rows are retained in the previous commit for provenance, but have been invalidated for the restarted run because their channel gate used the full record.
 
-The archive batch was started and is resumable. It completed two records before the execution environment terminated the long-running process (exit status 143):
+The restarted implementation in `scripts/run_dream_kumral.py` reads and conditions the terminal 123 s needed for the planned windows, then applies the same flat/>10× median channel rule within that conditioned analysis tail. The gate scope is explicitly recorded in each CSV row. The former two-record rows are not reused, so every final record will use the same gate scope. This changes the gate estimation interval from full-record to analysis-tail and is disclosed as a method deviation; preprocessing and proxy definitions are otherwise unchanged.
 
-| Record | Report category | Result |
-|---|---|---|
-| `Sub-001_task_sleep-awak003.edf` | Experience | 124/128 channels retained; 1,248 per-subwindow proxy rows saved |
-| `Sub-002_task_sleep-awak001.edf` | No experience | 128/128 channels retained; 1,248 per-subwindow proxy rows saved |
+The background analysis task is running and checkpoints each completed record to `dream_windows.csv`. `dream_group.csv` and the final results report are written after all records finish. At this update, no completed records from the restarted, consistently gated run are claimed. No conclusion about P1–P6 is supported until the batch and group analysis complete.
 
-The saved `dream_windows.csv` is therefore only a partial checkpoint. These two records belong to different subjects; they do not form a within-subject contrast. `dream_group.csv`, a complete report of proxy outcomes, and figures have not been produced. No conclusion about P1–P6 is supported by this partial run. The archive's byte-range endpoint returned HTTP 206 during the batch, so the immediate blocker was not an HTTP download failure.
-
-The program now resumes from completed-record rows in `dream_windows.csv` and skips those records. Resume it with:
-
-```sh
-PYTHONPATH=scripts python scripts/run_dream_kumral.py
-```
-
-The full analysis remains outstanding. The metadata contain 12 subjects with both report categories (not the 30/9 split requested for the classifier); the exact 1.5 s awakening buffer remains unverifiable as described above. Label metadata were read before feature computation, so the run is not fully blinded.
-
-Tononi remains unprocessed because its EEG download attempts failed as documented above. No binding–folding hypothesis verdict should be drawn from the acquisition check or the two-record checkpoint.
+The metadata contain 12 subjects with both report categories (not the 30/9 split requested for the classifier); the exact 1.5 s awakening buffer remains unverifiable as described above. Label metadata were read before feature computation, so the run is not fully blinded. Tononi remains unprocessed because its EEG download attempts failed as documented above.

@@ -35,6 +35,7 @@ PRIMARY_WINDOW_SECONDS = 120
 SECONDARY_WINDOW_SECONDS = 30
 GATE_RATIO = 10
 BAD_FLAT_FLOOR_V2 = 1e-24
+QUALITY_GATE_SCOPE = "conditioned_terminal_123s"
 HIGH_PASS_HZ = 0.5
 LOW_PASS_HZ = 45
 EMBED_M = 10
@@ -172,17 +173,29 @@ def window_proxies(data, names, sample_rate, anatomical_indices):
 
 
 def analyze_record(edf_path, record):
-    preload_path = tempfile.mktemp(prefix="dream_kumral_", suffix=".dat")
     raw = None
+    tail = None
     try:
-        raw = mne.io.read_raw_edf(edf_path, preload=preload_path, verbose="ERROR")
+        raw = mne.io.read_raw_edf(edf_path, preload=False, verbose="ERROR")
         names = list(raw.ch_names)
         if float(raw.info["sfreq"]) != 1000.0:
             raise ValueError(f"Expected 1000 Hz, found {raw.info['sfreq']}")
-        raw.notch_filter(freqs=[LINE_HZ], picks=names, verbose="ERROR")
-        raw.filter(l_freq=HIGH_PASS_HZ, h_freq=None, picks=names, verbose="ERROR")
-        raw._data -= raw._data.mean(axis=1, keepdims=True)
-        variances = raw._data.var(axis=1)
+        duration = raw.n_times / raw.info["sfreq"]
+        crop_start = max(0.0, duration - (PRIMARY_WINDOW_SECONDS + 3.0))
+        first_sample = int(round(crop_start * raw.info["sfreq"]))
+        tail_data = raw.get_data(start=first_sample, stop=raw.n_times)
+        tail = mne.io.RawArray(
+            tail_data,
+            raw.info.copy(),
+            first_samp=first_sample,
+            verbose="ERROR",
+        )
+        raw.close()
+        raw = None
+        tail.notch_filter(freqs=[LINE_HZ], picks=names, verbose="ERROR")
+        tail.filter(l_freq=HIGH_PASS_HZ, h_freq=None, picks=names, verbose="ERROR")
+        tail._data -= tail._data.mean(axis=1, keepdims=True)
+        variances = tail._data.var(axis=1)
         median_variance = float(np.median(variances))
         flat = variances <= max(BAD_FLAT_FLOOR_V2, median_variance * 1e-12)
         excessive = variances > GATE_RATIO * median_variance
@@ -191,8 +204,6 @@ def analyze_record(edf_path, record):
             for name, keep in zip(names, ~(flat | excessive))
             if keep
         ]
-        duration = raw.n_times / raw.info["sfreq"]
-        crop_start = max(0.0, duration - (PRIMARY_WINDOW_SECONDS + 3.0))
         subject = record["Subject ID"]
         filename = record["Filename"]
         category = record["Experience"]
@@ -208,20 +219,11 @@ def analyze_record(edf_path, record):
             "channels_high_variance": int(excessive.sum()),
             "median_conditioned_variance_v2": median_variance,
             "window_end_s": duration - END_BUFFER_SECONDS,
+            "quality_gate_scope": QUALITY_GATE_SCOPE,
         }
         if len(usable_names) < 32:
             return result_rows, gate
-        raw.pick(usable_names)
-        tail_data = raw.get_data(
-            start=int(round(crop_start * raw.info["sfreq"])),
-            stop=raw.n_times,
-        )
-        tail = mne.io.RawArray(
-            tail_data,
-            raw.info.copy(),
-            first_samp=int(round(crop_start * raw.info["sfreq"])),
-            verbose="ERROR",
-        )
+        tail.pick(usable_names)
         anatomical_indices = anatomical_split(usable_names)
         for reference in ("common_average", "Cz"):
             if reference == "Cz" and "Cz" not in usable_names:
@@ -283,7 +285,8 @@ def analyze_record(edf_path, record):
     finally:
         if raw is not None:
             raw.close()
-        Path(preload_path).unlink(missing_ok=True)
+        if tail is not None:
+            tail.close()
 
 
 def write_rows(path, rows):
@@ -325,6 +328,7 @@ def expand_long_rows(rows):
                     "median_conditioned_variance_v2": row[
                         "median_conditioned_variance_v2"
                     ],
+                    "quality_gate_scope": row["quality_gate_scope"],
                 }
             )
     return output
@@ -349,6 +353,8 @@ def load_checkpoint(path):
         rows = list(csv.DictReader(stream))
     grouped = defaultdict(list)
     for row in rows:
+        if row.get("quality_gate_scope") != QUALITY_GATE_SCOPE:
+            continue
         grouped[row["filename"]].append(row)
     complete = []
     for filename_rows in grouped.values():
@@ -558,8 +564,10 @@ def main():
     below_gate_subjects = {
         gate["subject"] for gate in gates if gate["channels_usable"] < 32
     }
-    if WINDOWS_CSV.exists():
+    if WINDOWS_CSV.exists() and long_rows:
         write_rows(WINDOWS_CSV, long_rows)
+    elif WINDOWS_CSV.exists():
+        WINDOWS_CSV.unlink()
     remote = RemoteRange(ARCHIVE_URL, ARCHIVE_SIZE)
     with zipfile.ZipFile(remote) as archive:
         names = archive.namelist()
@@ -674,7 +682,8 @@ def main():
         "",
         f"- Source rate 1000 Hz; notch {LINE_HZ} Hz; high-pass {HIGH_PASS_HZ} Hz; resample {TARGET_SFREQ} Hz; "
         f"band-pass {HIGH_PASS_HZ}–{LOW_PASS_HZ} Hz.",
-        f"- Gate after notch/high-pass/demean: flat variance <= max({BAD_FLAT_FLOOR_V2} V², "
+        f"- Gate after notch/high-pass/demean, estimated on the terminal 123 s needed for the "
+        f"anchored windows: flat variance <= max({BAD_FLAT_FLOOR_V2} V², "
         "1e-12 × median) or variance > 10× median; report counts per awakening.",
         f"- Use the terminal 120 s and terminal 30 s windows, each ending {END_BUFFER_SECONDS} s before "
         "the EDF file end, as an approximation only. The dataset does not provide exact awakening onset "
