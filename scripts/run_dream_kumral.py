@@ -715,7 +715,30 @@ def main():
                     "value": float(np.mean(values)),
                 }
             )
-        group_rows.extend(paired_stats(awakening_rows, "value", width))
+        summary_rows = paired_stats(awakening_rows, "value", width)
+        for row in summary_rows:
+            row["result_level"] = "group_paired"
+        group_rows.extend(summary_rows)
+        subject_categories = defaultdict(list)
+        for row in awakening_rows:
+            subject_categories[
+                (row["subject"], row["category"], row["proxy"])
+            ].append(row["value"])
+        for (subject, category, proxy), values in subject_categories.items():
+            group_rows.append(
+                {
+                    "result_level": "subject_category",
+                    "subject": subject,
+                    "category": category,
+                    "proxy": proxy,
+                    "window_s": width,
+                    "n_awakenings": len(values),
+                    "mean_value": float(np.mean(values)),
+                    "sd_value": float(np.std(values, ddof=1))
+                    if len(values) > 1
+                    else float("nan"),
+                }
+            )
     write_rows(GROUP_CSV, group_rows)
 
     lines = [
@@ -787,6 +810,9 @@ def main():
         ]
     )
     for row in group_rows:
+        if row.get("result_level") != "group_paired":
+            continue
+
         def fmt(key):
             try:
                 value = float(row[key])
@@ -801,6 +827,14 @@ def main():
             f"{fmt('paired_experience_minus_no_experience')} | {fmt('paired_dz')} | "
             f"{fmt('paired_t')} | {fmt('paired_p')} |"
         )
+    lines.extend(
+        [
+            "",
+            "Subject/category awakening-level means and SDs are included in dream_group.csv "
+            "with `result_level=subject_category`; paired group tests use "
+            "`result_level=group_paired`.",
+        ]
+    )
     invariance, split_r, split_n = invariance_results(long_rows)
     lines.extend(
         [
