@@ -24,6 +24,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+from threadpoolctl import threadpool_limits
 
 from run_ds004541_sharp import logdet, window_metrics
 
@@ -941,7 +942,7 @@ def main():
     errors = []
     done = len(completed)
     total = sum(len(records) for records in all_records.values())
-    with ThreadPoolExecutor(max_workers=2) as executor:
+    with threadpool_limits(limits=1), ThreadPoolExecutor(max_workers=2) as executor:
         futures = {}
         for dataset, records in all_records.items():
             for record in records:
