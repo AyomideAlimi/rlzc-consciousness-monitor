@@ -174,15 +174,21 @@ def permutation_entropy(data, order=5):
     )
     weights = (order ** np.arange(order)).astype(np.int64)
     codes = np.sum(patterns * weights, axis=-1)
-    entropy = 0.0
-    for channel_codes in codes:
-        counts = np.bincount(channel_codes, minlength=math.factorial(order))
-        probabilities = counts[counts > 0] / counts.sum()
-        entropy += -float(np.sum(probabilities * np.log2(probabilities)))
-    return entropy / data.shape[0] / math.log2(math.factorial(order))
+    pattern_count = math.factorial(order)
+    bin_count = order**order
+    offsets = np.arange(codes.shape[0], dtype=np.int64)[:, None] * bin_count
+    counts = np.bincount(
+        (codes + offsets).ravel(),
+        minlength=codes.shape[0] * bin_count,
+    ).reshape(codes.shape[0], bin_count)
+    probabilities = counts / counts.sum(axis=1, keepdims=True)
+    terms = np.zeros_like(probabilities, dtype=float)
+    positive = counts > 0
+    terms[positive] = probabilities[positive] * np.log2(probabilities[positive])
+    return float(-terms.sum(axis=1).mean() / math.log2(pattern_count))
 
 
-def window_metrics(segment, names, sample_rate):
+def window_metrics(segment, names, sample_rate, return_covariance=False):
     centered = segment - segment.mean(axis=1, keepdims=True)
     scales = centered.std(axis=1, keepdims=True)
     standardized = np.divide(centered, scales, out=np.zeros_like(centered), where=scales > 0)
@@ -248,7 +254,7 @@ def window_metrics(segment, names, sample_rate):
         if len(probabilities) > 1
         else 0.0
     )
-    return {
+    result = {
         "participation_ratio": participation_ratio,
         "top5_variance_fraction": top5,
         "ar5_prediction_error_v2": ar5_error,
@@ -258,6 +264,9 @@ def window_metrics(segment, names, sample_rate):
         "spectral_entropy_0_5_45": spectral_entropy,
         "integrated_information_proxy": phi_proxy,
     }
+    if return_covariance:
+        return result, covariance_channels
+    return result
 
 
 def load_events(path, sample_rate):

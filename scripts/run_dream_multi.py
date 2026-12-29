@@ -25,8 +25,7 @@ from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from run_dream_kumral import anatomical_split, window_proxies
-from run_ds004541_sharp import window_metrics
+from run_ds004541_sharp import logdet, window_metrics
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -180,6 +179,44 @@ def anatomical_indices(names, dataset):
             continue
         (left if float(position[0]) < 0 else right).append(index)
     return left, right
+
+
+def window_proxies(data, names, sample_rate, anatomy):
+    result, correlation = window_metrics(
+        data,
+        names,
+        sample_rate,
+        return_covariance=True,
+    )
+    signal_variance = float(np.mean(np.var(data, axis=1)))
+    result["artifact_window_variance_v2"] = signal_variance
+    result["ar5_prediction_error"] = (
+        float(result["ar5_prediction_error_v2"]) / signal_variance
+        if signal_variance > 0
+        else float("nan")
+    )
+    left, right = anatomy
+    result["partition_irreducibility_anatomical"] = (
+        0.5
+        * (
+            logdet(correlation[np.ix_(left, left)])
+            + logdet(correlation[np.ix_(right, right)])
+            - logdet(correlation[np.ix_(left + right, left + right)])
+        )
+        if left and right
+        else float("nan")
+    )
+    upper = np.triu_indices(len(names), 1)
+    result["global_synchrony"] = float(np.mean(np.abs(correlation[upper])))
+    eigenvalues = np.maximum(np.linalg.eigvalsh(correlation), 0)
+    total_variance = float(eigenvalues.sum())
+    largest_eigenvalue = float(eigenvalues[-1])
+    result["global_pc1_variance"] = (
+        largest_eigenvalue / total_variance
+        if total_variance > 0
+        else float("nan")
+    )
+    return result
 
 
 def load_record_file(dataset, record):
