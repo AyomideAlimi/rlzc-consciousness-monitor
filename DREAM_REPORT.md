@@ -75,8 +75,25 @@ After Tononi's transfer failed, the public Kumral Set 19 record was checked as a
 
 The Aamodt evening and morning, and both Zhang–Wamsley Figshare records list EEG ZIP/EDF payloads, but a one-time range request to each largest payload returned HTTP 403. The public metadata records were accessible; EEG payload transfer was not verified there. Kumral is therefore the only additional DREAM subset with a confirmed EEG file accessible to this Codespace so far. The previously tested Tononi routes remain blocked as documented above.
 
-## Results and outputs
+## Kumral processing status
 
-No values for any binding or complexity proxy were produced. No `dream_windows.csv`, `dream_group.csv`, or figures are claimed. One Kumral EDF was acquired only to verify that the data payload is genuinely accessible; no EEG processing or outcome analysis was run.
+The processing implementation is in `scripts/run_dream_kumral.py` (commit `0effd3c`). It was compiled and exercised on the locally stored `Sub-004_task_sleep-awak004.edf` pilot. The quality gate retained 125/128 channels, and the proxy pipeline produced 104 metric-window rows across references, window lengths, and widths. This validates execution on that file only; it is not a group result.
 
-To resume with the accessible fallback, retrieve the needed Kumral EDFs selectively from the ranged ZIP and confirm report/awakening alignment before preprocessing; the entire archive need not be downloaded. Tononi can resume if its EEG becomes available through a working URL or local files. Record that the metadata labels were already viewed before any feature/invariance analysis.
+The archive batch was started and is resumable. It completed two records before the execution environment terminated the long-running process (exit status 143):
+
+| Record | Report category | Result |
+|---|---|---|
+| `Sub-001_task_sleep-awak003.edf` | Experience | 124/128 channels retained; 1,248 per-subwindow proxy rows saved |
+| `Sub-002_task_sleep-awak001.edf` | No experience | 128/128 channels retained; 1,248 per-subwindow proxy rows saved |
+
+The saved `dream_windows.csv` is therefore only a partial checkpoint. These two records belong to different subjects; they do not form a within-subject contrast. `dream_group.csv`, a complete report of proxy outcomes, and figures have not been produced. No conclusion about P1–P6 is supported by this partial run. The archive's byte-range endpoint returned HTTP 206 during the batch, so the immediate blocker was not an HTTP download failure.
+
+The program now resumes from completed-record rows in `dream_windows.csv` and skips those records. Resume it with:
+
+```sh
+PYTHONPATH=scripts python scripts/run_dream_kumral.py
+```
+
+The full analysis remains outstanding. The metadata contain 12 subjects with both report categories (not the 30/9 split requested for the classifier); the exact 1.5 s awakening buffer remains unverifiable as described above. Label metadata were read before feature computation, so the run is not fully blinded.
+
+Tononi remains unprocessed because its EEG download attempts failed as documented above. No binding–folding hypothesis verdict should be drawn from the acquisition check or the two-record checkpoint.
