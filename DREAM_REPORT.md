@@ -1,86 +1,146 @@
-# DREAM binding–folding analysis: acquisition gate
+# DREAM Kumral fallback analysis
 
-## Status
+## Status and scope
 
-**Tononi stopped before EEG analysis.** The Tononi metadata are publicly downloadable, but raw EEG could not be retrieved from the public download endpoints tested in this environment. No Tononi preprocessing, proxy computation, category comparison, classifier, figures, or replication was run.
+This analysis uses the accessible Kumral et al. 2023 DREAM Set 19 archive, not Tononi. The full 46.6 GB archive was not stored locally; at most two EDF members were fetched concurrently using HTTP byte ranges and deleted after processing.
+The category labels had been read during the access audit before this feature extraction. Therefore the processing was not fully label-blind; the features themselves were computed without selecting parameters by category.
 
-The analysis did not pass the raw-data availability gate. In particular, do not interpret this report as evidence for or against the binding–folding predictions.
+## Parameters fixed before proxy computation
 
-## Acquisition record
+- Source rate 1000 Hz; notch 50 Hz; high-pass 0.5 Hz; resample 500 Hz; band-pass 0.5–45 Hz.
+- Gate after notch/high-pass/demean, estimated on the terminal 123 s needed for the anchored windows: flat variance <= max(1e-24 V², 1e-12 × median) or variance > 10× median; report counts per awakening.
+- Use the terminal 120 s and terminal 30 s windows, each ending 1.5 s before the EDF file end, as an approximation only. The dataset does not provide exact awakening onset timestamps in Records.csv.
+- Non-overlapping subwindows: 30×4 s in a complete 120 s window; 7×4 s and 3×10 s in the 30 s secondary window (the latter uses 30 s, with a final incomplete segment discarded).
+- Delay embedding m=10, tau=10 samples at 500 Hz; AR(5) error normalized by mean channel variance. Individual metrics only; no binding composite.
+- References: common-average and Cz, using the same quality-gated channel set. If Cz is excluded, the Cz variant is unavailable for that record.
+- Anatomical split: standard 10-20 montage coordinates where channel names match; x<0 left, x>0 right, midline/unknown channels excluded. The parity split is also computed by the established proxy.
+- Global synchrony: mean absolute off-diagonal channel correlation. Global PC1: first eigenvalue fraction of standardized channel covariance.
+- Primary inference: subject-level paired Experience vs No experience tests, two-sided paired t-test and Cohen dz; per-awakening proxy means are equally weighted within subject.
 
-The Monash Bridges record is [Tononi Serial Awakenings](https://bridges.monash.edu/articles/dataset/Tononi_Serial_Awakenings/23306054), DOI `10.26180/23306054.v4`, Set 13, Amendment 3, licensed CC BY 4.0. Its Figshare API metadata reported 287 samples, 39 subjects, all samples N2, and no wake samples. The dataset description identifies:
+## Data limitations
 
-- `Data/Records.csv` — awakening metadata and experience-category codes.
-- `Data/AdditionalData.csv` — Perception, Thought, and subjective-duration ratings.
-- `Data/HydroCelGSN256v10.sfp` — electrode coordinates.
-- 287 EDFs, named `sXX_epXX.edf`.
+- Records.csv has 66 records and 19 subjects; categories are 0 No experience, 1 Experience without recall, 2 Experience. The actual table contains codes 0 and 2 only. The dataset description says the files end before awakening but up to 60 s may be missing due to sleep-stage scoring. The requested exact 1.5 s end buffer cannot be verified.
+- Perception/Thought 0–5 ratings and an awake/eyes-open reference are absent. The 30-training/9-test classifier is impossible with 19 subjects. No-recall category count is zero in this dataset.
+- F1's comparison to a genuinely unbound/wake state, F3's wake sensitivity check, and F6 replication are not estimable in this dataset alone.
 
-The API reported one ZIP, 3,741,061,543 bytes:
+## Quality gate
 
-- Archive URL: `https://ndownloader.figshare.com/files/71628679`
-- API file URL: `https://api.figshare.com/v2/file/download/71628679`
+| Subject | Records | Usable channels (range) | Below 32-channel threshold |
+|---|---:|---:|---:|
+| Sub-001 | 1 | 125–125 | 0 |
+| Sub-002 | 3 | 126–128 | 0 |
+| Sub-003 | 3 | 125–128 | 0 |
+| Sub-004 | 4 | 125–127 | 0 |
+| Sub-005 | 4 | 82–122 | 0 |
+| Sub-006 | 4 | 120–128 | 0 |
+| Sub-007 | 2 | 126–128 | 0 |
+| Sub-008 | 3 | 122–127 | 0 |
+| Sub-009 | 4 | 114–128 | 0 |
+| Sub-010 | 4 | 112–127 | 0 |
+| Sub-011 | 5 | 121–128 | 0 |
+| Sub-012 | 4 | 118–125 | 0 |
+| Sub-013 | 3 | 123–128 | 0 |
+| Sub-014 | 4 | 127–128 | 0 |
+| Sub-015 | 3 | 112–128 | 0 |
+| Sub-016 | 5 | 116–128 | 0 |
+| Sub-017 | 4 | 117–128 | 0 |
+| Sub-018 | 3 | 123–128 | 0 |
+| Sub-019 | 3 | 123–126 | 0 |
 
-### Transfer attempts
+## Paired Experience vs No experience results
 
-| Resource / URL | Request | Result |
-|---|---|---|
-| `https://ndownloader.figshare.com/files/71628679` | GET, one attempt, 15 s connect timeout | curl exit 28; timed out connecting to `au-east.erc.monash.edu.au:443` after 15 s |
-| `https://api.figshare.com/v2/file/download/71628679` | GET, one attempt | HTTP 403 Forbidden |
-| `https://figshare.com/ndownloader/articles/23306054/versions/4` | GET with byte range | HTTP 202, zero bytes; no archive returned |
-| `https://bridges.monash.edu/ndownloader/articles/23306054/versions/4` | GET with byte range | HTTP 202, zero bytes; no archive returned |
+| Window (s) | Proxy | Paired subjects | Experience mean (SD) | No-experience mean (SD) | Experience − no-experience | dz | t | p | Invariance |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 120 | ar5_prediction_error | 12 | 8.9735e-07 (7.5761e-07) | 6.2061e-07 (4.7594e-07) | 2.0607e-08 | 0.030906 | 0.10706 | 0.91667 | pass |
+| 120 | ar5_prediction_error_v2 | 12 | 9.814e-16 (4.5889e-15) | 3.982e-16 (5.5624e-16) | -4.146e-16 | -0.61742 | -2.1388 | 0.055721 | pass |
+| 120 | global_pc1_variance | 12 | 0.40551 (0.058776) | 0.40711 (0.042838) | -0.017137 | -0.38224 | -1.3241 | 0.21232 | exploratory |
+| 120 | global_synchrony | 12 | 0.42113 (0.046394) | 0.4237 (0.033402) | -0.015313 | -0.40427 | -1.4004 | 0.18896 | exploratory |
+| 120 | integrated_information_proxy | 12 | 0.82623 (0.25231) | 0.70877 (0.22599) | 0.094458 | 0.45742 | 1.5845 | 0.14138 | exploratory |
+| 120 | lempel_ziv | 12 | 0.92382 (0.099801) | 0.87952 (0.092345) | 0.056928 | 0.52426 | 1.8161 | 0.096681 | exploratory |
+| 120 | participation_ratio | 12 | 2.713 (0.76838) | 2.206 (0.44888) | 0.44951 | 0.62938 | 2.1802 | 0.051844 | pass |
+| 120 | partition_irreducibility | 12 | 20.167 (3.462) | 21.195 (3.3416) | -1.8828 | -0.71668 | -2.4826 | 0.030431 | pass |
+| 120 | partition_irreducibility_anatomical | 12 | 20.875 (3.4855) | 22.162 (3.3845) | -1.9296 | -0.6899 | -2.3899 | 0.035869 | pass |
+| 120 | permutation_entropy_n5 | 12 | 0.40198 (0.029928) | 0.39623 (0.019066) | 0.0065541 | 0.36732 | 1.2724 | 0.22946 | pass |
+| 120 | spectral_entropy_0_5_45 | 12 | 0.55752 (0.10254) | 0.49127 (0.095995) | 0.060307 | 0.5632 | 1.951 | 0.07699 | pass |
+| 120 | top5_variance_fraction | 12 | 0.9287 (0.034254) | 0.95324 (0.021933) | -0.02099 | -0.70056 | -2.4268 | 0.0336 | pass |
+| 30 | ar5_prediction_error | 12 | 9.0978e-07 (5.9607e-07) | 7.8265e-07 (5.297e-07) | -9.5903e-08 | -0.11707 | -0.40555 | 0.69285 | pass |
+| 30 | ar5_prediction_error_v2 | 12 | 7.3758e-16 (2.5795e-15) | 5.9294e-16 (1.4919e-15) | -7.2209e-16 | -0.35385 | -1.2258 | 0.24588 | pass |
+| 30 | global_pc1_variance | 12 | 0.39301 (0.049264) | 0.40895 (0.045805) | -0.042052 | -0.81476 | -2.8224 | 0.016596 | exploratory |
+| 30 | global_synchrony | 12 | 0.40954 (0.041791) | 0.42152 (0.033003) | -0.032509 | -0.72815 | -2.5224 | 0.028355 | exploratory |
+| 30 | integrated_information_proxy | 12 | 0.78095 (0.25488) | 0.68276 (0.2556) | 0.12326 | 0.45496 | 1.576 | 0.14332 | exploratory |
+| 30 | lempel_ziv | 12 | 0.93582 (0.10679) | 0.91512 (0.079251) | 0.043466 | 0.37839 | 1.3108 | 0.21664 | exploratory |
+| 30 | participation_ratio | 12 | 2.7388 (0.8299) | 2.3096 (0.37675) | 0.34821 | 0.54105 | 1.8743 | 0.087682 | pass |
+| 30 | partition_irreducibility | 12 | 19.778 (3.3264) | 20.045 (2.5941) | -0.76091 | -0.33761 | -1.1695 | 0.26692 | pass |
+| 30 | partition_irreducibility_anatomical | 12 | 20.485 (3.3771) | 21.015 (2.7656) | -0.80882 | -0.33044 | -1.1447 | 0.27664 | pass |
+| 30 | permutation_entropy_n5 | 12 | 0.40658 (0.032249) | 0.40716 (0.020738) | -0.00059961 | -0.023615 | -0.081804 | 0.93627 | pass |
+| 30 | spectral_entropy_0_5_45 | 12 | 0.56697 (0.10775) | 0.51525 (0.075521) | 0.045883 | 0.46294 | 1.6037 | 0.13709 | pass |
+| 30 | top5_variance_fraction | 12 | 0.92325 (0.036906) | 0.9479 (0.018562) | -0.026365 | -0.73931 | -2.561 | 0.02647 | pass |
 
-The alternate Figshare article `https://figshare.com/articles/dataset/Serial_awakenings_Tononi_lab_hdEEG/18282836`, DOI `10.6084/m9.figshare.18282836.v5`, lists the EDFs individually, but its license metadata is null. The first EDF listed is `s01_ep01.edf` (30,906,048 bytes):
+Subject/category awakening-level means and SDs are included in dream_group.csv with `result_level=subject_category`; paired group tests use `result_level=group_paired`.
 
-- `https://ndownloader.figshare.com/files/71422696` — GET returned HTTP 403 Forbidden.
-- `https://api.figshare.com/v2/file/download/71422696` — GET returned HTTP 403 Forbidden.
-- `https://ndownloader.figshare.com/files/71422696?download=1` — GET returned HTTP 403 Forbidden.
-- `https://figshare.com/ndownloader/files/71422696` — HTTP 202, zero bytes.
+## Interpretation
 
-The article metadata endpoints themselves returned HTTP 200. The small metadata files were retrieved without authentication:
+At 120 s, nominal uncorrected paired tests among invariance-passing binding candidates with p<0.05: partition_irreducibility: Experience−No-experience=-1.8828, p=0.030431; partition_irreducibility_anatomical: Experience−No-experience=-1.9296, p=0.035869; top5_variance_fraction: Experience−No-experience=-0.02099, p=0.0336.
+Among invariance-passing complexity proxies with p<0.05: none.
+This does not establish P1: a nonsignificant difference is not an equivalence or non-inferiority test, and no awake/genuinely-unbound reference is present. The invariance-passing binding measures are not directionally uniform; significant effects do not justify treating binding as one validated scalar. Complexity-category effects are not significant on the invariance-passing measures, which does not establish that complexity tracks report. P3 cannot be tested because Perception/Thought ratings are absent. Overall, this fallback dataset does not provide decisive support for the binding–folding dissociation; it yields mixed proxy-specific associations, not a robust demonstration of preserved binding without experience.
+P-values are nominal and uncorrected across the multiple proxies and windows.
 
-- `Data/Records.csv` — `https://ndownloader.figshare.com/files/71422516`, HTTP 200, 18,208 bytes.
-- `Data/AdditionalData.csv` — `https://ndownloader.figshare.com/files/71422507`, HTTP 200, 7,654 bytes.
-- `Data/HydroCelGSN256v10.sfp` — `https://ndownloader.figshare.com/files/71422513`, listed in the public API; not needed to establish the raw-EEG transfer failure.
+## Invariance and confound checks
 
-The two downloaded CSVs each contain 287 data rows and match on all 287 filenames. The metadata report 120 s duration, 500 Hz, and 257 EEG channels for every record. The original hdEEG record says channel 257 is the reference channel. The Monash description says all samples are N2 and 0% wake; therefore this deposit does not itself provide the awake/eyes-open or genuinely unbound reference required for the strongest form of F1.
+A proxy is marked `pass` for the main interpretation only if its common-average/Cz and 4 s/10 s correlations are each >=0.7; partition proxies also require odd/even vs anatomical r>=0.7. The 0.7 screen is the task's reference-dependence cutoff applied consistently across the other invariance dimensions. Failed measures remain reported as exploratory.
+| Proxy | Common-average vs Cz r | 4 s vs 10 s mean r | Paired windows (ref/length) |
+|---|---:|---:|---:|
+| ar5_prediction_error | 0.97413 | 0.99176 | 1860/66 |
+| ar5_prediction_error_v2 | 0.90073 | 1 | 1860/66 |
+| global_pc1_variance | 0.21138 | 0.98108 | 1860/66 |
+| global_synchrony | 0.29936 | 0.981 | 1860/66 |
+| integrated_information_proxy | -0.085187 | 0.96956 | 1860/66 |
+| lempel_ziv | 0.54909 | 0.99684 | 1860/66 |
+| participation_ratio | 0.91294 | 0.9921 | 1860/66 |
+| partition_irreducibility | 0.97633 | 0.97967 | 1860/66 |
+| partition_irreducibility_anatomical | 0.96645 | 0.97729 | 1860/66 |
+| permutation_entropy_n5 | 0.96838 | 0.99996 | 1860/66 |
+| spectral_entropy_0_5_45 | 0.95852 | 0.99512 | 1860/66 |
+| top5_variance_fraction | 0.91859 | 0.99435 | 1860/66 |
 
-The CSV header uses codes `NE:0, CEWR:1, CE:2`, while the Monash description decodes categories as `NE = No Experience`, `DEWR = Experience without recall`, and `DE = Experience`. Treat the `CE`/`CEWR` versus `DE`/`DEWR` acronym discrepancy as a metadata issue to resolve against the source documentation before any category analysis. There are 107 rows with code 0, 56 with code 1, and 124 with code 2. Perception and Thought are missing in 163 rows each.
+Odd/even vs anatomical partition correlation: r=0.98091 across 1980 paired 4 s windows.
 
-**Blinding note:** while auditing the downloaded metadata, the coded category field and its counts were read before any invariance analysis. No EEG features or category-conditioned results were computed, and no feature choice was made from these counts. A future analysis must record this deviation and keep labels out of the pipeline/invariance code; it cannot claim the metadata audit was fully blind.
+Median conditioned channel variance by category (artifact proxy, not a motion measure):
 
-## Pre-specified analysis parameters (not executed)
+| Category | n | Mean variance (V²) | SD |
+|---|---:|---:|---:|
+| experience | 42 | 2.3271e-09 | 1.0667e-08
+| no_experience | 24 | 8.8162e-10 | 8.6411e-10
+| without_recall | 0 | nan | NA |
 
-These are the intended settings from the task, recorded here to distinguish the planned analysis from measurements that were actually performed:
+Subject-paired Experience−No-experience median variance difference: -5.7565e-10 V² (n=12, t=-2.375, p=0.036823; unadjusted).
 
-- Resample to 500 Hz; estimate mains line frequency from EEG without using labels, apply a notch at that frequency, then 0.5–45 Hz band-pass.
-- Apply one channel gate consistently across reference variants: remove flat channels and channels with conditioned variance greater than 10× the conditioned median; report counts by subject and stop if fewer than 32 channels remain for more than two subjects.
-- For each record, verify the EDF time coverage and event/awakening alignment before extracting a window. Planned primary interval: 120 s ending 1.5 s before provoked awakening; secondary interval: 30 s with the same end buffer. Segment into non-overlapping 4 s windows; a complete 120 s interval contains 30 sub-windows, and a complete 30 s interval contains 7 (28 analyzed seconds). The CSV metadata alone does not establish whether the EDF timing supports the 1.5 s buffer.
-- Compute binding proxies separately: delay-embedded participation ratio and top-five variance (m=10, tau=10 samples); normalized AR(5) residual variance; partition irreducibility using the stated parity split and, if coordinates validate it, anatomical left/right; mean absolute pairwise channel correlation; and global PC1 variance explained.
-- Compute complexity proxies separately: Lempel–Ziv, permutation entropy (n=5), 0.5–45 Hz spectral entropy, and a named integrated-information proxy.
-- Before category-based analysis, compare common-average versus Cz reference, matched 4 s versus 10 s windows, and parity versus anatomical partitions. Use only a predefined primary proxy for the primary test and report all measures and sensitivity results. No threshold or proxy-selection result was computed.
-- Treat Experience, No experience, and Experience without recall as distinct categories. Use subject-aware inference; a non-significant difference is not evidence that binding is preserved. No valid awake/unbound comparison is present in the metadata.
-- Falsifiers F1–F6 are **not evaluated**. In particular, F3 requires an awake comparison unavailable in the listed Tononi sample; F5’s motion interpretation also cannot be established from EEG variance alone.
+Per-subwindow artifact index (mean channel variance in each conditioned 4 s window), aggregated to awakening before subject-paired tests:
 
-## Alternative EEG access check (Kumral Set 19)
+| Window (s) | Experience mean (SD) | No-experience mean (SD) | Paired difference | n subjects | t | p |
+|---:|---:|---:|---:|---:|---:|---:|
+| 120 | 2.1145e-09 (1.0632e-08) | 5.0741e-10 (5.8651e-10) | -3.9983e-10 | 12 | -2.0972 | 0.059891 |
+| 30 | 1.0113e-09 (2.9231e-09) | 4.5064e-10 (6.8462e-10) | -2.7896e-10 | 12 | -2.1234 | 0.057234 |
 
-After Tononi's transfer failed, the public Kumral Set 19 record was checked as an alternative:
+Channel-quality gate counts and retained-channel variance are available per record in dream_windows.csv. Excluded channels are defined by the pre-specified flat/>10× median variance rule. The label field was known before computation, so these checks are not fully blinded.
 
-- Record: [FreiData, DOI 10.60493/31mg4-mfq53](https://freidata.uni-freiburg.de/records/31mg4-mfq53), CC BY 4.0.
-- Archive: `https://freidata.uni-freiburg.de/api/records/31mg4-mfq53/files/Kumral%20et%20al.,%202023.zip/content`
-- The archive is 46,588,397,863 bytes. A full archive download was not attempted. The endpoint supports HTTP byte ranges (HTTP 206), so selected files can be fetched from the archive without storing the full 46.6 GB ZIP.
-- Successfully range-read and extracted one pilot EEG: `data/dream_kumral/Sub-004_task_sleep-awak004.edf` (70,945,024 bytes). MNE opened it successfully: 128 channels, 1000 Hz, 277 s.
-- Also saved `Records.csv` (66 awakenings, 19 subjects), `Reports.csv` (42 text reports), and `Records-README.txt` under `data/dream_kumral/`. These are local-only ignored data files, not committed to Git.
-- Records categories are 0 = no experience, 1 = experience without recall, 2 = experience; counts are 24, 0, and 42, respectively. Twelve subjects have both no-experience and experience cases. The reports metadata is not complete for all 66 records.
-- The dataset page says sleep segments were extracted up to immediately before awakening, with as much as one minute potentially cut due to 30-second sleep-scoring resolution. Exact awakening onset and the requested fixed 120-second ending 1.5 s before onset are not established in the current record metadata.
+## Falsifier status
 
-The Aamodt evening and morning, and both Zhang–Wamsley Figshare records list EEG ZIP/EDF payloads, but a one-time range request to each largest payload returned HTTP 403. The public metadata records were accessible; EEG payload transfer was not verified there. Kumral is therefore the only additional DREAM subset with a confirmed EEG file accessible to this Codespace so far. The previously tested Tononi routes remain blocked as documented above.
+- F1: not testable against a genuinely unbound/wake reference; within-sleep category contrast reported.
+- F2: compare binding and complexity category effects in the group table; this is descriptive.
+- F3: not testable; no awake EEG reference.
+- F4: check the direction of each paired Experience − No-experience effect; positive means higher Experience.
+- F5: channel variance is a coarse artifact proxy, not a motion measure; compare the category means and paired test above. This cannot rule out motion/artifact confounding.
+- F6: not testable; Tononi raw EEG was inaccessible and Aamodt/Zhang EEG endpoints returned 403.
 
-## Kumral processing status
+## Processing errors
 
-The initial whole-record implementation was compiled and tested on the locally stored `Sub-004_task_sleep-awak004.edf` pilot (125/128 channels retained). A first archive run completed two records but was terminated by the execution environment with exit status 143 while processing a multi-gigabyte EDF. Those two rows are retained in the previous commit for provenance, but have been invalidated for the restarted run because their channel gate used the full record.
+None.
 
-The restarted implementation in `scripts/run_dream_kumral.py` reads and conditions the terminal 123 s needed for the planned windows, then applies the same flat/>10× median channel rule within that conditioned analysis tail. The gate scope is explicitly recorded in each CSV row. The former two-record rows are not reused, so every final record uses the same gate scope. This changes the gate estimation interval from full-record to analysis-tail and is disclosed as a method deviation; preprocessing and proxy definitions are otherwise unchanged.
+## Outputs
 
-The analysis is being resumed with two concurrent workers and checkpoints each completed record to `dream_windows.csv`. `dream_group.csv` and the final results report are written after all records finish. The CSV is still an incomplete checkpoint; no conclusion about P1–P6 is supported until the batch and group analysis complete.
-
-The metadata contain 12 subjects with both report categories (not the 30/9 split requested for the classifier); the exact 1.5 s awakening buffer remains unverifiable as described above. Label metadata were read before feature computation, so the run is not fully blinded. Tononi remains unprocessed because its EEG download attempts failed as documented above.
+- `dream_windows.csv`: per-awakening, per-subwindow, per-proxy values, gate counts, and per-window variance.
+- `dream_group.csv`: subject/category awakening-level means and paired group contrasts for both widths.
+- `dream_example_trace.png`: one common-average tail trace; exact awakening time is unavailable.
+- `dream_categories.png`: within-proxy standardized category means for binding and complexity candidates.
+- Perception/Thought scatter not generated: those ratings are absent from this dataset.

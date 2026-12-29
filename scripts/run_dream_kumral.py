@@ -12,6 +12,9 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from threading import Lock, local
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import mne
 import numpy as np
 from scipy.stats import ttest_rel
@@ -202,6 +205,7 @@ def partition_score(data, left, right):
 def window_proxies(data, names, sample_rate, anatomical_indices):
     result = window_metrics(data, names, sample_rate)
     signal_variance = float(np.mean(np.var(data, axis=1)))
+    result["artifact_window_variance_v2"] = signal_variance
     result["ar5_prediction_error"] = (
         float(result["ar5_prediction_error_v2"]) / signal_variance
         if signal_variance > 0
@@ -383,6 +387,9 @@ def expand_long_rows(rows):
                         "median_conditioned_variance_v2"
                     ],
                     "quality_gate_scope": row["quality_gate_scope"],
+                    "artifact_window_variance_v2": row[
+                        "metric_artifact_window_variance_v2"
+                    ],
                 }
             )
     return output
@@ -422,6 +429,44 @@ def load_checkpoint(path):
             row[key] = int(row[key])
         for key in ("value", "window_end_s", "median_conditioned_variance_v2"):
             row[key] = float(row[key])
+    artifact_by_window = defaultdict(dict)
+    for row in complete:
+        key = (
+            row["filename"],
+            row["reference"],
+            row["window_s"],
+            row["subwindow_s"],
+            row["subwindow_index"],
+        )
+        if row.get("artifact_window_variance_v2") not in (None, ""):
+            artifact_by_window[key]["direct"] = float(
+                row["artifact_window_variance_v2"]
+            )
+        if row["proxy"] in ("ar5_prediction_error", "ar5_prediction_error_v2"):
+            artifact_by_window[key][row["proxy"]] = float(row["value"])
+    for row in complete:
+        key = (
+            row["filename"],
+            row["reference"],
+            row["window_s"],
+            row["subwindow_s"],
+            row["subwindow_index"],
+        )
+        measures = artifact_by_window[key]
+        variance = measures.get("direct")
+        if variance is None:
+            normalized = measures.get("ar5_prediction_error")
+            residual = measures.get("ar5_prediction_error_v2")
+            variance = (
+                residual / normalized
+                if normalized is not None
+                and residual is not None
+                and math.isfinite(normalized)
+                and math.isfinite(residual)
+                and normalized > 0
+                else float("nan")
+            )
+        row["artifact_window_variance_v2"] = variance
     return complete
 
 
@@ -583,6 +628,177 @@ def paired_stats(rows, value_field, width):
     return output
 
 
+def create_category_figure(awakening_rows):
+    binding = (
+        "participation_ratio",
+        "top5_variance_fraction",
+        "ar5_prediction_error",
+        "partition_irreducibility",
+        "partition_irreducibility_anatomical",
+    )
+    complexity = (
+        "permutation_entropy_n5",
+        "spectral_entropy_0_5_45",
+    )
+    by_proxy_subject_category = defaultdict(list)
+    for row in awakening_rows:
+        if row["window_s"] == PRIMARY_WINDOW_SECONDS:
+            by_proxy_subject_category[
+                (row["proxy"], row["subject"], row["category"])
+            ].append(float(row["value"]))
+    subject_means = defaultdict(dict)
+    for (proxy, subject, category), values in by_proxy_subject_category.items():
+        subject_means[proxy][(subject, category)] = float(np.mean(values))
+
+    fig, axes = plt.subplots(1, 2, figsize=(15, 6), sharey=True)
+    categories = ("experience", "no_experience")
+    labels = ("Experience", "No experience")
+    for ax, title, proxies in zip(
+        axes, ("Binding candidates", "Complexity candidates"), (binding, complexity)
+    ):
+        for proxy in proxies:
+            observed = subject_means.get(proxy, {})
+            valid = np.asarray(list(observed.values()), dtype=float)
+            valid = valid[np.isfinite(valid)]
+            if not len(valid):
+                continue
+            scale = float(np.std(valid, ddof=1)) if len(valid) > 1 else 0
+            if scale <= 0:
+                continue
+            center = float(np.mean(valid))
+            means, errors = [], []
+            for category in categories:
+                values = np.asarray(
+                    [
+                        value
+                        for (_, observed_category), value in observed.items()
+                        if observed_category == category and math.isfinite(value)
+                    ],
+                    dtype=float,
+                )
+                standardized = (values - center) / scale
+                means.append(float(np.mean(standardized)) if len(values) else float("nan"))
+                errors.append(
+                    1.96 * float(np.std(standardized, ddof=1)) / math.sqrt(len(values))
+                    if len(values) > 1
+                    else 0.0
+                )
+            ax.errorbar(
+                (0, 1),
+                means,
+                yerr=errors,
+                marker="o",
+                linewidth=1.2,
+                capsize=3,
+                label=proxy,
+            )
+        ax.axhline(0, color="black", linewidth=0.7, alpha=0.5)
+        ax.set_xticks((0, 1), labels)
+        ax.set_title(title)
+        ax.grid(axis="y", alpha=0.25)
+        ax.legend(fontsize=7, loc="best")
+    axes[0].set_ylabel("Proxy value (within-proxy SD units)")
+    fig.suptitle(
+        "Kumral Set 19: invariance-passing proxy means by category, 120 s windows"
+    )
+    fig.tight_layout()
+    fig.savefig(ROOT / "dream_categories.png", dpi=160)
+    plt.close(fig)
+
+
+def create_example_trace():
+    edf_path = DATA / "Sub-004_task_sleep-awak004.edf"
+    raw = mne.io.read_raw_edf(edf_path, preload=False, verbose="ERROR")
+    names = list(raw.ch_names)
+    if float(raw.info["sfreq"]) != 1000.0:
+        raise ValueError(f"Expected 1000 Hz, found {raw.info['sfreq']}")
+    duration = raw.n_times / raw.info["sfreq"]
+    crop_start = max(0.0, duration - (PRIMARY_WINDOW_SECONDS + 3.0))
+    start = int(round(crop_start * raw.info["sfreq"]))
+    tail_data = raw.get_data(start=start, stop=raw.n_times)
+    tail = mne.io.RawArray(
+        tail_data,
+        raw.info.copy(),
+        first_samp=start,
+        verbose="ERROR",
+    )
+    raw.close()
+    tail.notch_filter(freqs=[LINE_HZ], picks=names, verbose="ERROR")
+    tail.filter(l_freq=HIGH_PASS_HZ, h_freq=None, picks=names, verbose="ERROR")
+    tail._data -= tail._data.mean(axis=1, keepdims=True)
+    variances = tail._data.var(axis=1)
+    median_variance = float(np.median(variances))
+    bad = (variances <= max(BAD_FLAT_FLOOR_V2, median_variance * 1e-12)) | (
+        variances > GATE_RATIO * median_variance
+    )
+    usable_names = [name for name, keep in zip(names, ~bad) if keep]
+    if len(usable_names) < 32:
+        raise ValueError("Pilot trace failed the 32-channel quality gate")
+    tail.pick(usable_names)
+    tail.set_eeg_reference(
+        ref_channels=usable_names, projection=False, verbose="ERROR"
+    )
+    tail.resample(TARGET_SFREQ, npad="auto", verbose="ERROR")
+    tail.filter(
+        l_freq=HIGH_PASS_HZ,
+        h_freq=LOW_PASS_HZ,
+        picks=usable_names,
+        verbose="ERROR",
+    )
+    data = tail.get_data()
+    relative_start = duration - PRIMARY_WINDOW_SECONDS - END_BUFFER_SECONDS - crop_start
+    begin = int(round(relative_start * TARGET_SFREQ))
+    segment = data[0, begin : begin + PRIMARY_WINDOW_SECONDS * TARGET_SFREQ]
+    channel = usable_names[0]
+    times = np.arange(len(segment)) / TARGET_SFREQ - PRIMARY_WINDOW_SECONDS
+    fig, ax = plt.subplots(figsize=(12, 4))
+    ax.plot(times, segment * 1e6, linewidth=0.45)
+    ax.set_xlabel("Seconds before approximate awakening (file-end aligned)")
+    ax.set_ylabel("Common-average EEG (µV)")
+    ax.set_title(
+        f"Example pre-awakening trace: Sub-004 awakening 4, {channel}; "
+        "file end used as awakening proxy"
+    )
+    ax.grid(alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(ROOT / "dream_example_trace.png", dpi=160)
+    plt.close(fig)
+    tail.close()
+
+
+def artifact_awakening_rows(long_rows, records):
+    by_record_width = defaultdict(list)
+    for row in long_rows:
+        if (
+            row["proxy"] == "ar5_prediction_error"
+            and row["reference"] == "common_average"
+            and row["subwindow_s"] == 4
+        ):
+            by_record_width[(row["filename"], row["window_s"])].append(
+                float(row["artifact_window_variance_v2"])
+            )
+    record_lookup = {row["Filename"]: row for row in records}
+    output = []
+    for (filename, width), values in by_record_width.items():
+        source = record_lookup[filename]
+        category = {
+            "2": "experience",
+            "1": "without_recall",
+            "0": "no_experience",
+        }.get(source["Experience"], "other")
+        output.append(
+            {
+                "filename": filename,
+                "subject": source["Subject ID"],
+                "category": category,
+                "proxy": "artifact_window_variance_v2",
+                "window_s": width,
+                "value": float(np.mean(values)),
+            }
+        )
+    return output
+
+
 def main():
     record_path = DATA / "Records.csv"
     if not record_path.is_file():
@@ -684,7 +900,10 @@ def main():
         for archive in _WORKER_ARCHIVES:
             archive.close()
 
+    invariance, split_r, split_n = invariance_results(long_rows)
+    invariance_by_proxy = {row["proxy"]: row for row in invariance}
     group_rows = []
+    all_awakening_rows = []
     for width in (PRIMARY_WINDOW_SECONDS, SECONDARY_WINDOW_SECONDS):
         by_record_proxy = defaultdict(list)
         for row in long_rows:
@@ -715,9 +934,30 @@ def main():
                     "value": float(np.mean(values)),
                 }
             )
+        all_awakening_rows.extend(awakening_rows)
         summary_rows = paired_stats(awakening_rows, "value", width)
         for row in summary_rows:
             row["result_level"] = "group_paired"
+            invariant = invariance_by_proxy.get(row["proxy"], {})
+            reference_ok = (
+                math.isfinite(invariant.get("reference_r", float("nan")))
+                and invariant["reference_r"] >= 0.7
+            )
+            window_ok = (
+                math.isfinite(invariant.get("window_4s_vs_10s_r", float("nan")))
+                and invariant["window_4s_vs_10s_r"] >= 0.7
+            )
+            split_ok = (
+                split_r >= 0.7
+                if row["proxy"] in (
+                    "partition_irreducibility",
+                    "partition_irreducibility_anatomical",
+                )
+                else True
+            )
+            row["invariance_status"] = (
+                "pass" if reference_ok and window_ok and split_ok else "exploratory"
+            )
         group_rows.extend(summary_rows)
         subject_categories = defaultdict(list)
         for row in awakening_rows:
@@ -725,9 +965,29 @@ def main():
                 (row["subject"], row["category"], row["proxy"])
             ].append(row["value"])
         for (subject, category, proxy), values in subject_categories.items():
+            invariant = invariance_by_proxy.get(proxy, {})
+            reference_ok = (
+                math.isfinite(invariant.get("reference_r", float("nan")))
+                and invariant["reference_r"] >= 0.7
+            )
+            window_ok = (
+                math.isfinite(invariant.get("window_4s_vs_10s_r", float("nan")))
+                and invariant["window_4s_vs_10s_r"] >= 0.7
+            )
+            split_ok = (
+                split_r >= 0.7
+                if proxy in (
+                    "partition_irreducibility",
+                    "partition_irreducibility_anatomical",
+                )
+                else True
+            )
             group_rows.append(
                 {
                     "result_level": "subject_category",
+                    "invariance_status": (
+                        "pass" if reference_ok and window_ok and split_ok else "exploratory"
+                    ),
                     "subject": subject,
                     "category": category,
                     "proxy": proxy,
@@ -739,7 +999,36 @@ def main():
                     else float("nan"),
                 }
             )
+    artifact_rows = artifact_awakening_rows(long_rows, records)
+    for width in (PRIMARY_WINDOW_SECONDS, SECONDARY_WINDOW_SECONDS):
+        summaries = paired_stats(artifact_rows, "value", width)
+        for row in summaries:
+            row["result_level"] = "artifact_group_paired"
+        group_rows.extend(summaries)
+        by_subject_category = defaultdict(list)
+        for row in artifact_rows:
+            if row["window_s"] == width:
+                by_subject_category[(row["subject"], row["category"])].append(
+                    row["value"]
+                )
+        for (subject, category), values in by_subject_category.items():
+            group_rows.append(
+                {
+                    "result_level": "artifact_subject_category",
+                    "proxy": "artifact_window_variance_v2",
+                    "window_s": width,
+                    "subject": subject,
+                    "category": category,
+                    "n_awakenings": len(values),
+                    "mean_value": float(np.mean(values)),
+                    "sd_value": float(np.std(values, ddof=1))
+                    if len(values) > 1
+                    else float("nan"),
+                }
+            )
     write_rows(GROUP_CSV, group_rows)
+    create_category_figure(all_awakening_rows)
+    create_example_trace()
 
     lines = [
         "# DREAM Kumral fallback analysis",
@@ -763,7 +1052,8 @@ def main():
         f"- Use the terminal 120 s and terminal 30 s windows, each ending {END_BUFFER_SECONDS} s before "
         "the EDF file end, as an approximation only. The dataset does not provide exact awakening onset "
         "timestamps in Records.csv.",
-        "- Non-overlapping 4 s subwindows; 10 s subwindows used for the requested window-length check.",
+        "- Non-overlapping subwindows: 30×4 s in a complete 120 s window; 7×4 s and 3×10 s "
+        "in the 30 s secondary window (the latter uses 30 s, with a final incomplete segment discarded).",
         f"- Delay embedding m={EMBED_M}, tau={EMBED_TAU} samples at 500 Hz; AR(5) error normalized by "
         "mean channel variance. Individual metrics only; no binding composite.",
         "- References: common-average and Cz, using the same quality-gated channel set. If Cz is excluded, "
@@ -805,8 +1095,8 @@ def main():
     lines.extend(
         [
             "| Window (s) | Proxy | Paired subjects | Experience mean (SD) | No-experience mean (SD) | "
-            "Experience − no-experience | dz | t | p |",
-            "|---:|---|---:|---:|---:|---:|---:|---:|---:|",
+            "Experience − no-experience | dz | t | p | Invariance |",
+            "|---:|---|---:|---:|---:|---:|---:|---:|---:|---|",
         ]
     )
     for row in group_rows:
@@ -825,7 +1115,7 @@ def main():
             f"{fmt('experience_mean')} ({fmt('experience_sd')}) | "
             f"{fmt('no_experience_mean')} ({fmt('no_experience_sd')}) | "
             f"{fmt('paired_experience_minus_no_experience')} | {fmt('paired_dz')} | "
-            f"{fmt('paired_t')} | {fmt('paired_p')} |"
+            f"{fmt('paired_t')} | {fmt('paired_p')} | {row['invariance_status']} |"
         )
     lines.extend(
         [
@@ -835,12 +1125,74 @@ def main():
             "`result_level=group_paired`.",
         ]
     )
-    invariance, split_r, split_n = invariance_results(long_rows)
+    primary_rows = [
+        row for row in group_rows
+        if row.get("result_level") == "group_paired"
+        and row["window_s"] == PRIMARY_WINDOW_SECONDS
+        and row["invariance_status"] == "pass"
+    ]
+    binding_names = {
+        "participation_ratio",
+        "top5_variance_fraction",
+        "ar5_prediction_error",
+        "partition_irreducibility",
+        "partition_irreducibility_anatomical",
+        "global_synchrony",
+        "global_pc1_variance",
+    }
+    complexity_names = {
+        "lempel_ziv",
+        "permutation_entropy_n5",
+        "spectral_entropy_0_5_45",
+        "integrated_information_proxy",
+    }
+    binding_significant = [
+        row for row in primary_rows
+        if row["proxy"] in binding_names and row["paired_p"] < 0.05
+    ]
+    complexity_significant = [
+        row for row in primary_rows
+        if row["proxy"] in complexity_names and row["paired_p"] < 0.05
+    ]
+
+    def named_effects(rows):
+        return "; ".join(
+            f"{row['proxy']}: Experience−No-experience="
+            f"{row['paired_experience_minus_no_experience']:.5g}, "
+            f"p={row['paired_p']:.5g}"
+            for row in rows
+        ) or "none"
+
+    lines.extend(
+        [
+            "",
+            "## Interpretation",
+            "",
+            "At 120 s, nominal uncorrected paired tests among invariance-passing binding candidates "
+            f"with p<0.05: {named_effects(binding_significant)}.",
+            "Among invariance-passing complexity proxies with p<0.05: "
+            f"{named_effects(complexity_significant)}.",
+            "This does not establish P1: a nonsignificant difference is not an equivalence or "
+            "non-inferiority test, and no awake/genuinely-unbound reference is present. The "
+            "invariance-passing binding measures are not directionally uniform; significant "
+            "effects do not justify treating binding as one validated scalar. Complexity-category "
+            "effects are not significant on the invariance-passing measures, which does not establish "
+            "that complexity tracks report. P3 cannot be tested because Perception/Thought ratings "
+            "are absent. Overall, this fallback dataset does not provide decisive support for the "
+            "binding–folding dissociation; it yields mixed proxy-specific associations, not a robust "
+            "demonstration of preserved binding without experience.",
+            "P-values are nominal and uncorrected across the multiple proxies and windows.",
+        ]
+    )
     lines.extend(
         [
             "",
             "## Invariance and confound checks",
             "",
+            "A proxy is marked `pass` for the main interpretation only if its common-average/Cz "
+            "and 4 s/10 s correlations are each >=0.7; partition proxies also require odd/even vs "
+            "anatomical r>=0.7. The 0.7 screen is the task's reference-dependence cutoff applied "
+            "consistently across the other invariance dimensions. Failed measures remain reported as exploratory.",
         ]
     )
     lines.extend(
@@ -868,6 +1220,7 @@ def main():
         ]
     )
     artifact_by_category = defaultdict(list)
+    artifact_by_subject_category = defaultdict(list)
     for gate in gates:
         category = {
             "2": "experience",
@@ -875,6 +1228,9 @@ def main():
             "0": "no_experience",
         }.get(gate["experience_code"], "other")
         artifact_by_category[category].append(
+            float(gate["median_conditioned_variance_v2"])
+        )
+        artifact_by_subject_category[(gate["subject"], category)].append(
             float(gate["median_conditioned_variance_v2"])
         )
     for category in ("experience", "no_experience", "without_recall"):
@@ -885,6 +1241,51 @@ def main():
             f"| {category} | {len(vals)} | {mean:.5g} | "
             f"{sd:.5g}" if math.isfinite(sd)
             else f"| {category} | {len(vals)} | {mean:.5g} | NA |"
+        )
+    artifact_paired = [
+        (
+            float(np.mean(artifact_by_subject_category[(subject, "experience")])),
+            float(np.mean(artifact_by_subject_category[(subject, "no_experience")])),
+        )
+        for subject in sorted({subject for subject, _ in artifact_by_subject_category})
+        if artifact_by_subject_category[(subject, "experience")]
+        and artifact_by_subject_category[(subject, "no_experience")]
+    ]
+    if len(artifact_paired) >= 2:
+        artifact_test = ttest_rel(
+            [pair[0] for pair in artifact_paired],
+            [pair[1] for pair in artifact_paired],
+        )
+        artifact_comparison = (
+            f"Subject-paired Experience−No-experience median variance difference: "
+            f"{np.mean([p[0] - p[1] for p in artifact_paired]):.5g} V² "
+            f"(n={len(artifact_paired)}, t={artifact_test.statistic:.5g}, "
+            f"p={artifact_test.pvalue:.5g}; unadjusted)."
+        )
+    else:
+        artifact_comparison = "No paired subject-level artifact comparison could be computed."
+    lines.extend(
+        [
+            "",
+            artifact_comparison,
+            "",
+            "Per-subwindow artifact index (mean channel variance in each conditioned 4 s window), "
+            "aggregated to awakening before subject-paired tests:",
+            "",
+            "| Window (s) | Experience mean (SD) | No-experience mean (SD) | Paired difference | n subjects | t | p |",
+            "|---:|---:|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for row in group_rows:
+        if row.get("result_level") != "artifact_group_paired":
+            continue
+        lines.append(
+            f"| {row['window_s']} | {row['experience_mean']:.5g} "
+            f"({row['experience_sd']:.5g}) | "
+            f"{row['no_experience_mean']:.5g} ({row['no_experience_sd']:.5g}) | "
+            f"{row['paired_experience_minus_no_experience']:.5g} | "
+            f"{row['n_paired_subjects']} | {row['paired_t']:.5g} | "
+            f"{row['paired_p']:.5g} |"
         )
     lines.extend(
         [
@@ -899,7 +1300,7 @@ def main():
             "- F2: compare binding and complexity category effects in the group table; this is descriptive.",
             "- F3: not testable; no awake EEG reference.",
             "- F4: check the direction of each paired Experience − No-experience effect; positive means higher Experience.",
-            "- F5: channel variance is a coarse artifact proxy, not a motion measure; confounding is not ruled out.",
+            "- F5: channel variance is a coarse artifact proxy, not a motion measure; compare the category means and paired test above. This cannot rule out motion/artifact confounding.",
             "- F6: not testable; Tononi raw EEG was inaccessible and Aamodt/Zhang EEG endpoints returned 403.",
             "",
             "## Processing errors",
@@ -912,8 +1313,11 @@ def main():
             "",
             "## Outputs",
             "",
-            "- `dream_windows.csv`: per-awakening, per-subwindow, per-proxy values and gate counts.",
-            "- `dream_group.csv`: paired group contrasts for 120 s and 30 s windows.",
+            "- `dream_windows.csv`: per-awakening, per-subwindow, per-proxy values, gate counts, and per-window variance.",
+            "- `dream_group.csv`: subject/category awakening-level means and paired group contrasts for both widths.",
+            "- `dream_example_trace.png`: one common-average tail trace; exact awakening time is unavailable.",
+            "- `dream_categories.png`: within-proxy standardized category means for binding and complexity candidates.",
+            "- Perception/Thought scatter not generated: those ratings are absent from this dataset.",
         ]
     )
     REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
