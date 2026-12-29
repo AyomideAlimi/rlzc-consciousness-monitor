@@ -167,13 +167,20 @@ def lz78_normalized(bits):
 
 
 def permutation_entropy(data, order=5):
-    patterns = np.argsort(
-        np.lib.stride_tricks.sliding_window_view(data, order, axis=1),
-        axis=-1,
-        kind="stable",
-    )
+    windows = np.lib.stride_tricks.sliding_window_view(data, order, axis=1)
+    ranks = np.zeros(windows.shape, dtype=np.int64)
+    for current in range(order):
+        for other in range(order):
+            if current != other:
+                ranks[..., current] += (
+                    (windows[..., other] < windows[..., current])
+                    | (
+                        (windows[..., other] == windows[..., current])
+                        & (other < current)
+                    )
+                )
     weights = (order ** np.arange(order)).astype(np.int64)
-    codes = np.sum(patterns * weights, axis=-1)
+    codes = np.sum(ranks * weights, axis=-1)
     pattern_count = math.factorial(order)
     bin_count = order**order
     offsets = np.arange(codes.shape[0], dtype=np.int64)[:, None] * bin_count
