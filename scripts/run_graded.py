@@ -131,7 +131,7 @@ def acquire():
 def git_checkpoint(paths, message):
     subprocess.run(['git', 'add', '--', *paths], cwd=ROOT, check=False)
     if subprocess.run(['git', 'diff', '--cached', '--quiet'], cwd=ROOT).returncode:
-        result = subprocess.run(['git', '-c', 'user.name=Copilot CLI', '-c', 'user.email=copilot-cli@example.invalid', 'commit', '-m', message + '\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>'], cwd=ROOT, text=True, capture_output=True)
+        result = subprocess.run(['git', '-c', 'user.name=Ayomide Alimi', '-c', 'user.email=ayomide.alimi@miva.edu.ng', 'commit', '-m', message], cwd=ROOT, text=True, capture_output=True)
         print(result.stdout.strip(), flush=True)
         if result.returncode: print('COMMIT_ERROR: ' + result.stderr.strip(), flush=True)
 

@@ -62,12 +62,12 @@ def http_text(url, timeout=30):
         return r.read()
 
 def git_commit(message):
-    subprocess.run(['git', 'config', 'user.email', 'copilot-cli@example.invalid'], check=False)
-    subprocess.run(['git', 'config', 'user.name', 'Copilot CLI'], check=False)
+    subprocess.run(['git', 'config', 'user.email', 'ayomide.alimi@miva.edu.ng'], check=False)
+    subprocess.run(['git', 'config', 'user.name', 'Ayomide Alimi'], check=False)
     subprocess.run(['git', 'add', '-A'], cwd=ROOT, check=False)
     staged = subprocess.run(['git', 'diff', '--cached', '--quiet'], cwd=ROOT).returncode
     if staged:
-        subprocess.run(['git', 'commit', '-m', message + '\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>'], cwd=ROOT, check=False)
+        subprocess.run(['git', 'commit', '-m', message], cwd=ROOT, check=False)
 
 def append_report(stage, text):
     stamp = time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())
